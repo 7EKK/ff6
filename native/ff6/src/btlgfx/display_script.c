@@ -177,6 +177,7 @@ static Flow show_order(void)
     case SHOW_COMING_GOING: return BattleGfxCommandEnemiesComeAndGo(shown_order);
     case SHOW_MONSTER_EFFECT: return BattleGfxRunEnemyEffect(shown_order);
     case SHOW_STROKES: return BattleGfxScriptBlowList();
+    case SHOW_FALL: return BattleGfxCommandFall(shown_order);
     case SHOW_NOTHING:
     case SHOW_END:
         break;

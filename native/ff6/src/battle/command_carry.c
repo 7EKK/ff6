@@ -117,6 +117,7 @@ static void act_begin(void)
     actor_steps_out = true;
     strength_steps_of_act = 0;
     blow_spell = NOTHING;
+    monsters_seen_to_fall = 0;
     target_count = 0;
     jump_goes_on = false;
     act_switches = (ActSwitches){ 0 };
@@ -138,7 +139,8 @@ static void act_begin(void)
 /*
  * @routine C2:1429 BattleDropGoneMonsters
  * WHAT IT DOES: Takes fallen monsters off those who are left in the battle. One who still has an answer to give stays
- * for it, unless he is hidden or of the kind that goes at once.
+ * for it, unless he is hidden, of the kind that goes at once, or has been seen to fall already.
+ * HOW: An answer in which nothing is to be seen does not keep him.
  */
 static void BattleDropGoneMonsters(void)
 {
@@ -149,7 +151,8 @@ static void BattleDropGoneMonsters(void)
             continue;
         }
         if ((fighters[battler].states & STATE_HIDDEN) || (battler_act_marks[battler] & ACT_MARK_GOES_AT_ONCE)
-            || counter_queue[battler] == NO_ACT) {
+            || counter_queue[battler] == NO_ACT || (monsters_seen_to_fall & 1 << place)
+            || !BattleHasLastAct(battler)) {
             monsters_left &= (u8)~(1 << place);
         }
     }
