@@ -229,6 +229,13 @@ typedef enum {
     SHOW_END = 0xFF
 } DisplayOrderKind;
 
+/* An act is worked out to its end before any of it is shown. So that the windows are not ahead of the picture, each order
+   has everybody's points as they are when it is shown. */
+typedef struct OrderPoints {
+    bool known;                         /* off: the order changes nothing in the windows */
+    u16 hp[BATTLERS], mp[MEMBERS];
+} OrderPoints;
+
 typedef struct DisplayOrder {
     DisplayOrderKind kind;
     u8 what;                            /* second byte */
@@ -236,6 +243,7 @@ typedef struct DisplayOrder {
     u16 detail;                         /* fourth */
     u16 text;                           /* second and third */
     u16 amount;                         /* third and fourth: with NUMBER_ bits */
+    OrderPoints points;                 /* BattleOrderAdd fills it in */
 } DisplayOrder;
 
 enum { DISPLAY_ORDERS = 256 };
@@ -295,6 +303,7 @@ void BattleActRecordClear(void);
 void BattleActRecordFill(u8 battler);   /* from him to act_targets */
 void BattleActRecordAdd(void);
 void BattleOrderAdd(DisplayOrder order);
+void BattlePointsNote(void);            /* the orders from here on have the points as they are now */
 Flow BattleShowOneOrder(DisplayOrder order);    /* at once, and alone: it takes the place of the first of the orders */
 void BattleDamageTakeAndShow(u8 attacker);
 void BattleActOrderShow(u8 battler);    /* COMMAND_SHOW_ACT_ORDER */
@@ -304,6 +313,10 @@ void BattleLoadFormationMonsters(void);
 void BattleFindMonsterScripts(u16 monster, u8 battler); /* monster: also of the one a guest goes by */
 void BattleLoadMonsterNature(u16 monster, u8 battler);  /* a member in a rage takes one on as well */
 bool BattleQueueFirstStrike(u8 battler);        /* true when he strikes first and is now in line for it */
+
+/* party_panel.c: for the display, as it comes to an order */
+void BattlePanelPoints(const OrderPoints *points);
+void BattlePanelPointsOf(const OrderPoints *points, u8 battler);        /* his alone */
 
 /* running_away.c */
 void BattleRunCheckByClock(void);       /* a step of the battle's clock, like the ones in timed_effects.c */

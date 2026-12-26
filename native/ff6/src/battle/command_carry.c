@@ -113,6 +113,7 @@ void BattleCommandsClear(bool first_of_chain)
 static void act_begin(void)
 {
     BattleClearAction();
+    BattlePointsNote();
     actor_steps_out = true;
     strength_steps_of_act = 0;
     blow_spell = NOTHING;
@@ -358,8 +359,9 @@ Flow BattleCarryOutCommand(u8 battler)
         // fall through
     case CARRIED_OUT:
         attack_lender = NOBODY;
-        BattleOrderAdd((DisplayOrder){ .kind = SHOW_END });
         BattleAfflictionsSettle();
+        BattlePointsNote();
+        BattleOrderAdd((DisplayOrder){ .kind = SHOW_END });
         BattleAnswersAsk();
         BattleDropGoneMonsters();
         step->at = SHOWING;

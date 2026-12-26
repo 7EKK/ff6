@@ -149,6 +149,7 @@ static bool pay_cost(u8 attacker)
     if (reaches) {
         fighters[attacker].mp -= cost;
         battler_requests[attacker] |= REQUEST_SPELL_LIST;
+        BattlePointsNote();
         return true;
     }
     act_switches.not_cast = true;
