@@ -148,7 +148,7 @@ wanted (section 10), and nativeshvc beside this repository:
 On a Mac the game is `native/ff6/build/ff6.app`.
 
 `-DFF6_DATA=OFF` builds the game without its data. The builder ([builder/](../../../builder/README.md)) carries it so, for all five
-systems, and adds the data on the player's own computer from their two ROMs, with `convert.py` written again in C
+systems, Linux and Android on both x86-64 and ARM, and adds the data on the player's own computer from their two ROMs, with `convert.py` written again in C
 (`builder/src/core/convert/`). A change to what `convert.py` makes is made there too, and the new MD5 goes into
 `builder/src/core/build.c`: `builder/build.sh` stops when the two differ. There are two MD5s, without the bonus content and with it.
 
@@ -395,7 +395,8 @@ other. It is there with the bonus content and without (`menu/the_end_screen.c`,
 The PlayStation version of 1999 added two movies, and they are shown here where it shows them. They are taken from the player's own
 disc, *Final Fantasy Anthology - Final Fantasy VI (USA) (Rev 1)*, when its `.bin` is in `references/` or in a folder there
 (`tools/convert/movies.py`): `assets/opening.str` and `assets/ending.str`, 69 and 75 MB, sector for sector as on the disc.
-Without them nothing is shown and nothing else changes. They are not in `game.dat`, and the builder does not know of them.
+Without them nothing is shown and nothing else changes. They are not in `game.dat`. The builder takes them
+from the disc as well (`builder/src/core/movies.c`), when it lies in the folder of the American ROM or in a folder there.
 
 | Movie | When | What ends it |
 | --- | --- | --- |
