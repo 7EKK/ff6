@@ -223,13 +223,34 @@ static void lay_over(const SceneryPiece *piece)
     }
 }
 
-void scenery_compose(const SceneryArt *art, ScenerySide side, const SceneryPiece *pieces, u32 count, int columns,
-                     int rows)
+void scenery_begin(const SceneryArt *art, ScenerySide side, int columns, int rows)
 {
     canvas_art = *art;
     canvas_side = side;
     canvas_width = columns * TILE;
     canvas_height = rows * TILE;
+    memset(canvas, NOTHING, sizeof canvas);
+}
+
+void scenery_lay_alone(const SceneryPiece *piece, u16 ground, u8 palette)
+{
+    for (int down = 0; down < piece->high; down++) {
+        for (int across = 0; across < piece->wide; across++) {
+            int out = piece->out + across, y = piece->top + down;
+            u8 own = piece_dot(piece, across, down);
+
+            if (out >= 0 && out < canvas_width && y >= 0 && y < canvas_height && own != NOTHING && own % 16 != 0
+                && colour_of(own) != ground) {
+                *canvas_at(out, y) = (u8)(palette * 16 + own % 16);
+            }
+        }
+    }
+}
+
+void scenery_compose(const SceneryArt *art, ScenerySide side, const SceneryPiece *pieces, u32 count, int columns,
+                     int rows)
+{
+    scenery_begin(art, side, columns, rows);
     for (int y = 0; y < canvas_height; y++) {
         for (int out = -JOIN; out < canvas_width; out++) {
             *canvas_at(out, y) = out < MIRRORED ? edge_dot(out, y) : NOTHING;

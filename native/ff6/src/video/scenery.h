@@ -54,6 +54,12 @@ void scenery_compose(const SceneryArt *art, ScenerySide side, const SceneryPiece
 /* Lays more pieces over it, so many rows further down than their table says. */
 void scenery_compose_more(const SceneryPiece *pieces, u32 count, int down);
 
+/* Or begins a side with nothing in it, for things that stand alone: each is laid as it is, but for the dots of the
+   ground's colour, and takes a palette that has the same colours as its own. Where nothing was laid a tile's dots
+   are 0. */
+void scenery_begin(const SceneryArt *art, ScenerySide side, int columns, int rows);
+void scenery_lay_alone(const SceneryPiece *piece, u16 ground, u8 palette);
+
 /* A cell of what was composed last, as it is seen on the screen, and its palette. */
 u8 scenery_tile(int row, int past, Tile *tile);
 
