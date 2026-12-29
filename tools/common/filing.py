@@ -22,7 +22,7 @@ banks, an offset into the stack), and data is an incbin of the user's ROM,
 never typed in. asm/ff6/include/ holds the names' values and is not judged.
 
 No byte of the ROMs is committed: build/ and references/, ROM images and any
-other binary file but a picture are refused.
+other binary file but a picture and the movies' nets are refused.
 
 The hook judges only the files a commit adds or changes, so a backlog never
 blocks an unrelated commit.
@@ -43,6 +43,7 @@ INCLUDE = 'asm/ff6/include/'
 NEVER_DIRS = ('build/', 'references/')
 NEVER_EXT = ('.sfc', '.smc', '.swc', '.fig', '.srm')
 PICTURES = ('.png', '.jpg', '.jpeg', '.gif')
+NETS = ('native/ff6/models/f96.bin', 'native/ff6/models/f160.bin')
 
 MNEMONICS = set('''adc and asl bcc bcs beq bit bmi bne bpl bra brk brl bvc bvs cmp cop cpx cpy dec eor inc jml jmp jsl
     jsr lda ldx ldy lsr ora rol ror sbc sta stx sty stz trb tsb
@@ -98,7 +99,7 @@ def check(rel, data, added):
     ext = os.path.splitext(rel)[1].lower()
     if ext in NEVER_EXT:
         return ['%s: a ROM or save image is never committed' % rel]
-    if b'\0' in data and ext not in PICTURES:
+    if b'\0' in data and ext not in PICTURES and rel not in NETS:
         return ['%s: a binary file; the game\'s data stays in the user\'s ROM' % rel]
     if not rel.startswith(CODE_DIRS):
         return []

@@ -227,7 +227,7 @@ it. It has three windows, laid out as Chrono Trigger's pause screen is (`pause_p
 
 | Window | What is in it |
 | --- | --- |
-| Left | in three groups: Resume, Quick Save, Quick Load; Screen, Language; To Title (not on the title), Quit Game |
+| Left | in three groups: Resume, Quick Save, Quick Load; Screen, Language, and while a movie shows Cinematics (section 11); To Title (not on the title), Quit Game |
 | Right | Player, whose controls are shown, 1 or 2; the twelve actions, each with its key, or with its button on the controller that was used last; Defaults, the usual controls of that player |
 | Foot | what the item under the hand does. Of a setting how it stands: Full Screen or Windowed, English or にほんご (section 9). Of a key that its row has no room for, the whole name |
 
@@ -444,31 +444,59 @@ from the disc as well (`builder/src/core/movies.c`), when it lies in the folder 
 - **The decoder** is the game's own, plain C, and nothing is converted beforehand. The frames, 320 by 240 at 15 a second, are packed much
   as in MPEG-1, each by itself (`movie_frame.c`); the sound is stereo at 37800 Hz in four bits a value (`movie_sound.c`). The disc's
   own data is what is played.
-- **Drawn larger.** The pictures are painted, of 320 by 160 dots, and are shown at six times that size and more. First what the
+- **Drawn larger.** The pictures are of 320 by 160 dots, and are shown at six times that size and more. First what the
   packing's rounding left in them is taken out (`movie_smooth.c`): false waves beside every edge, and steps between the blocks. The
   frame says how coarse it was rounded (1 or 2 in most, up to 7 where much moves), so it is known how weak a wave has to be to be
-  no more than that. This takes about 1 ms. Then a small neural net draws the frame anew at four times the size
-  (`movie_net.c`): seven layers with 15,672 numbers, which are in the program (`movie_net_weights.h`). It is plain C on the
-  processor, with no library, no connection and nothing asked of the GPU, so it is the same everywhere. From there the GPU makes
-  the picture as large as the window, along its edges (`shaders/movie.shade`, after the first pass of AMD's FidelityFX Super
-  Resolution 1.0). The same shader sharpens a little (`sharper` in `movie_draw.c`).
+  no more than that. This takes about 1 ms. Then a neural net draws the frame anew at four times the size (`movie_net.c`). From
+  there the GPU makes the picture as large as the window, along its edges (`shaders/movie.shade`, after the first pass of AMD's
+  FidelityFX Super Resolution 1.0), and sharpens it: by 0.32 after a wide net, whose lines are clean, by 0.8 after the small one
+  (`sharper` in `movie_draw.c`).
+- **Three nets, and the player's choice.** While a movie shows, the pause screen has Cinematics among its settings: High, Medium, Low
+  or Original, the last being the disc's picture as it is, without net or grain. High and Medium are wide nets on the GPU, Low
+  is the small one on the processor. Before the first movie the game tries High on seven of the opening's frames, then Medium: a
+  frame may take 50 ms of the 67 it shows, and one may be late. If neither keeps up it is Low. What was found or chosen is kept
+  in `cinematic.sav` (`movie_quality.c`); without that file it is tried anew. A frame that the GPU fails to draw is shown as the
+  disc has it.
+- **What the wide nets see** (after the native Chrono Trigger's, whose movies are packed alike). Seven layers of 96 or 160
+  numbers a dot get 48 for each: its brightness as it was unpacked, the same smoothed, and its colour; the same of the two frames before
+  and the two after, each laid over this one along its motion (`movie_motion.c`, to a quarter of a dot); the picture drawn last,
+  laid over it too; and how many frames that one stands for. What the packing did to one frame alone is outvoted by the others.
+  What shows is the mean of the picture just drawn and those before, up to sixteen, for as long as the place stays alike in
+  the disc's frames (to about 4 of 255) and in the drawn ones (to about 6). So what stands does not shimmer, and where something changes
+  the count begins again and nothing trails. They run through Metal Performance Shaders Graph on Apple's systems and
+  `compute/movie.hlsl` on Vulkan and Direct3D, and their numbers (`models/`) are in the program.
+- **What the wide nets have learnt.** They began as Chrono Trigger's, which had learnt drawn cartoons, and were taught on for films
+  made on a computer. The kit is `tools/movies/`, and it was used once, beforehand: neither the builder nor the game does any of it.
+  `stills.py` makes 737 clean pictures of the two movies: about five neighbouring frames averaged along their motion, drawn four times
+  as large from four sides by Real-ESRGAN's realesr-general-x4v3, with the disc's own tones kept. `lessons.c` makes
+  little films of eight frames from them, whose true large pictures are therefore known, and packs them as the disc does. They have what these
+  movies have: a camera and figures that move, the blur of an open shutter, soft focus, one scene melting into another, glow, white
+  letters that come and go, snow and sparks. Three in twenty are the disc's own frames, for standing still; none of those is from
+  the letters over pictures or the snowfall, since the large net garbles the one and the averaging thins the other. Both are
+  taught by the made ones alone. Of 156 scenes 34 were never shown to the nets, and those are what they are judged on
+  (`judge.py`).
+- **Medium's last lessons** are for detail (`train.py`). It is held closely to the light and the larger shapes of the taught shots,
+  while of the finest detail it has to have most of the amount, not each line, and what stands must stand; a second net that tells
+  drawn from taught pictures (`critic.py`) looks on. `gained.py` measures the outcome. High is still Chrono Trigger's and has yet to be
+  taught.
+- **The small net** has seven layers with 15,672 numbers (`movie_net_weights.h`). It is plain C on the
+  processor, with nothing asked of the GPU, so it is the same everywhere. It began as ArtCNN C4F16 DS, which draws clean lines, and was
+  then taught on these two movies by the example of the same Real-ESRGAN net. Where letters fade over a picture the
+  large net garbles them, so there the example was ArtCNN. It has a table of numbers for each kind of scene, all taught from one, and
+  changes them at the cuts; where one scene turns into another without a cut the two tables are mixed over ten frames. It sees one
+  frame at a time.
 - **The grain of film.** A picture drawn so much larger is too smooth, and looks smudged. So the grain of colour film lies over it
   (`movie_grain.c`), made when the first movie begins: clouds of dye by chance, of many sizes and overlapping, in three layers, of
   which the blue is the coarsest and the green the finest. It is strongest in the middle tones, weak in shadows and lights, and
   black and white have none, so the pages of text stay clean. It is another one 24 times a second, as in a cinema, and as large
   against the picture in every window that has 2600 pixels across, and a little larger in smaller ones. It is kept faint: one to
   two of 255 shades where it is strongest (`grain` in `movie_draw.c`).
-- **What the net has learnt.** It began as ArtCNN C4F16 DS, which draws clean lines, and was then taught on these two movies by the
-  example of a net a hundred times as large (Real-ESRGAN's realesr-general-x4v3), which takes seconds a frame and so cannot be in
-  the game. That was done once, beforehand: neither the builder nor the game does any of it. Where letters fade over a picture the
-  large net garbles them, so there the example was ArtCNN. It has a table of numbers for each kind of scene, all taught from one, and
-  changes them at the cuts; where one scene turns into another without a cut the two tables are mixed over ten frames.
-- **What it costs.** A frame takes about 10 ms on an M4 Pro, of the 67 it shows. It is made by two of the engine's other threads while
-  the frame before it shows, and the game's own thread only fetches it. If that has to wait for more than 9 ms time and again, or
-  there is one core alone, the net is given up until the game is started again, and the GPU makes the first step too.
-  Tried and left out: nets with 24, 32 and 48 numbers a dot (two to nine times the work, and little to be seen of it), the net run by
-  the GPU (30 ms a frame on the same Mac at 32 numbers), a net taught from nothing (stairs along slanting lines), and neighbouring
-  frames laid over each other along their motion (it wipes falling snow away).
+- **What it costs.** On an M4 Pro, of the 67 ms that a frame shows, High takes 26 to 35 ms and Medium 17 to 23, from the disc's data to the
+  finished picture. The small net itself takes about 10 ms there. Its picture is made by two of the engine's other threads while the frame before it
+  shows, and the game's own thread only fetches it. If that has to wait for more than 9 ms time and again, or
+  there is one core alone, the small net is given up until the game is started again, and the GPU makes the first step too.
+  Tried and left out: small nets with 24, 32 and 48 numbers a dot (two to nine times the work, and little to be seen of it), and
+  one taught from nothing (stairs along slanting lines).
 - **The shape.** The picture is twice as wide as high. The disc's frames are 4:3 with 40 black rows above it and 40 below; those are
   not drawn (`movie_draw.c`), and the picture is as large as it fits the window with nothing cut off: at 16:9 it has the full
   width. Only the ending's last page, a line of text alone, stands lower in the frame, and for it the rows shown begin 40 further down.

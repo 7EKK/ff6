@@ -7,7 +7,11 @@
  *   movie_stream.c    the file read on, and its frames and sound told apart
  *   movie_frame.c     a frame unpacked
  *   movie_smooth.c    what the packing left in it taken out
- *   movie_net.c       it drawn anew at four times its size, by a small net
+ *   movie_motion.c    where each cell of a picture lies in the frames round it,
+ *                     and those laid over it
+ *   movie_net.c       it drawn anew at four times its size, by a net
+ *   movie_gpu.m       the wide nets on Apple's GPUs; compute/ has the others
+ *   movie_quality.c   which net it is
  *   movie_grain.c     the grain of film that lies over it
  *   movie_sound.c     the sound unpacked, and played on the audio thread
  *   movie_draw.c      the frame that is due, in the window
@@ -29,8 +33,8 @@
 typedef enum Movie { MOVIE_NONE, MOVIE_OPENING, MOVIE_ENDING, MOVIES } Movie;
 
 enum { MOVIE_WIDTH = 320, MOVIE_HEIGHT = 240 };
-/* Of a frame's rows so many have the picture; the others are black. */
-enum { PICTURE_HEIGHT = 160 };
+/* Of a frame's rows so many have the picture, from this one on (movie_picture_top); the others are black. */
+enum { PICTURE_TOP = 40, PICTURE_HEIGHT = 160 };
 
 /* Shows a whole movie on a screen of its own, with nothing else heard, and gives the caller's frame work back. One that
    can be skipped fades out at the A button. Without its file it is over at once. */
@@ -60,6 +64,8 @@ u32 movie_frame_due(void);              /* the number of the frame that shows, f
 bool movie_is_there(Movie movie);
 void movie_stream_to(Movie movie, u32 at);      /* reads on, or anew, until all that is needed at that time is there */
 const u8 *movie_stream_frame(u32 number, u32 *size);    /* a frame's packed data; NULL: the file has it not */
+void movie_stream_close(void);
+u32 movie_picture_top(Movie movie, u32 number);         /* the frame's first row with the picture */
 
 /* Unpacks a frame into MOVIE_WIDTH by MOVIE_HEIGHT texels. What is missing of a frame stays as it was. */
 void movie_frame_unpack(const u8 *data, u32 size, u32 *texels);
@@ -88,11 +94,32 @@ void movie_join_row(const float *bright, const float *red, const float *blue, un
 /* The picture as it is, without the net. */
 void movie_join(const MovieParts *parts, u32 *texels);
 
+/* What the pause screen lets one choose: the picture as the disc has it, or drawn by a net of so many numbers a dot. The
+   small one runs on the processor and is there in every build, the wide ones on the GPU (movie_net_select). */
+enum { MOVIE_ORIGINAL = 0, MOVIE_LOW = 16, MOVIE_MEDIUM = 96, MOVIE_HIGH = 160 };
+bool movie_quality_offered(void);       /* a movie shows, and there is a GPU to choose for */
+void movie_quality_find(void);          /* before the first picture: what was chosen, or what this device can do */
+unsigned movie_quality(void);
+void movie_quality_next(void);
+
+/* What the wide nets are given of a dot: its brightness as unpacked and as smoothed, and its colour, in parts of white. */
+enum { MOVIE_DOT_PARTS = 4, MOVIE_CELL = 4, MOVIE_NOWHERE = 32767, MOVIE_DESKS = 4 };
+typedef struct MovieDot { float part[MOVIE_DOT_PARTS]; } MovieDot;
+typedef struct MovieWay { s16 x, y; } MovieWay;         /* in quarters of a dot */
+/* For each cell of MOVIE_CELL by MOVIE_CELL dots of a picture's brightness where in the other picture it lies from here,
+   or MOVIE_NOWHERE. Searches that go on at the same time need a desk each, below MOVIE_DESKS. And the other picture laid
+   over this one by that, this one's own dots where it is nowhere; a dot's parts go to every `stride`th float. */
+void movie_motion(unsigned desk, const float *now, const float *other, int width, int height, MovieWay *ways);
+void movie_lay_over(const MovieDot *now, const MovieDot *other, const MovieWay *ways, int width, int height, float *to,
+                    unsigned stride);
+
 /* A picture at four times its size. The engine's other threads make it, while the game goes on; `parts` has to stay as
    it is until the end, which waits for them. The frame's number says which of the net's tables is the scene's. */
 enum { NET_TIMES = 4, MOVIE_NET_WIDTH = NET_TIMES * MOVIE_WIDTH, MOVIE_NET_HEIGHT = NET_TIMES * PICTURE_HEIGHT };
+bool movie_net_select(unsigned width);  /* false: the GPU has it not. MOVIE_LOW and less always work */
+const MovieParts *movie_window_frame(Movie movie, u32 number);  /* for a wide net: a frame of the open movie, or NULL */
 void movie_net_begin(const MovieParts *parts, Movie movie, u32 number);
-const u32 *movie_net_end(void);
+const u32 *movie_net_end(void);         /* NULL: a wide net failed */
 
 /* The grain of a square of film, which can be laid side by side: the three layers of its colours. */
 enum { GRAIN_TILE = 512 };

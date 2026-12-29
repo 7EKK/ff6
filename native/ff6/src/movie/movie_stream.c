@@ -21,6 +21,10 @@ enum { SECTORS_BACK = 40 };
 
 typedef struct PackedFrame { u32 number, size; u8 data[FRAME_PARTS * PART_BYTES]; } PackedFrame;
 
+/* The ending's last page is a line of text alone, below the picture. It begins when all is black, and has as many
+   rows, further down. */
+enum { TEXT_PAGE = 3061, TEXT_PAGE_TOP = MOVIE_HEIGHT - PICTURE_HEIGHT };
+
 static nshvc_asset file;
 static Movie open_movie;
 static u32 sectors_read;
@@ -43,11 +47,18 @@ bool movie_is_there(Movie movie)
     return true;
 }
 
-static void open_anew(Movie movie)
+void movie_stream_close(void)
 {
     if (open_movie != MOVIE_NONE) {
         nshvc_asset_close(file);
+        open_movie = MOVIE_NONE;
+        movie_sound_off();
     }
+}
+
+static void open_anew(Movie movie)
+{
+    movie_stream_close();
     if (kept == NULL) {
         kept = malloc(FRAMES_KEPT * sizeof *kept);
         if (kept == NULL) {
@@ -135,4 +146,9 @@ const u8 *movie_stream_frame(u32 number, u32 *size)
     }
     *size = frame->size;
     return frame->data;
+}
+
+u32 movie_picture_top(Movie movie, u32 number)
+{
+    return movie == MOVIE_ENDING && number >= TEXT_PAGE ? TEXT_PAGE_TOP : PICTURE_TOP;
 }

@@ -1,6 +1,7 @@
 /* pause.c: the pause screen: when it opens and closes, moving about on it, and what choosing does (pause.h). */
 #include "input/controls.h"
 #include "input/touch.h"
+#include "movie/movie.h"
 #include "pause/pause.h"
 #include "pause/pause_panel.h"
 #include "sound/sound.h"
@@ -190,6 +191,9 @@ static void choose(PauseItem item)
         break;
     case ITEM_LANGUAGE:
         settings_switch_language();
+        break;
+    case ITEM_MOVIES:
+        movie_quality_next();
         break;
     case ITEM_TITLE:
         if (chosen_twice(item)) {

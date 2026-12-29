@@ -7,25 +7,23 @@
  * It is painted pictures of few dots, shown at six times their size and more. So what the packing left in a frame is
  * taken out (movie_smooth.c), and it is drawn anew at four times its size (movie_net.c), each while the one before it
  * shows. From there the GPU makes it as large as the window, along its edges, and lays the grain of film over it
- * (shaders/movie.shade, movie_grain.c). On a computer that is too slow for the net, the GPU makes the first step too.
+ * (shaders/movie.shade, movie_grain.c). On a computer that is too slow for the small net, the GPU makes the first step
+ * too. The player can have the disc's own picture instead (movie_quality.c), with nothing done to it.
  */
 #include "movie/movie.h"
 #include "nshvc/nshvc.h"
 
-enum { PICTURE_TOP = 40 };              /* the frame's first row with the picture */
-/* The ending's last page is a line of text alone, below the picture. It begins when all is black, and has as many
-   rows, further down. */
-enum { TEXT_PAGE = 3061, TEXT_PAGE_TOP = MOVIE_HEIGHT - PICTURE_HEIGHT };
-enum { TWICE_WIDTH = 2 * MOVIE_WIDTH };  /* up to this the window has neither net nor grain */
+enum { TWICE_WIDTH = 2 * MOVIE_WIDTH };  /* up to this the window has neither the small net nor grain */
 /* The net is given up when so many more pictures had to wait for it too long than did not. */
 enum { SLOW_MOST = 10 };
 static const double slow_ms = 9.0;      /* of the 16 that a picture has */
 
 /* What shaders/movie.shade is told: how much sharper than it was, how strong the grain is (in parts of white, on the
    average, where it is strongest), how many texels of it a pixel has, and from where in it the two parts of the grain
-   are taken. The sizes of the sheet below are in the shader too. */
-enum { SHARPER, GRAIN, GRAIN_STEP, GRAIN_PLACES };
-static const float sharper = 0.8f, grain = 0.0058f;
+   are taken. Last how many texels of the picture a pixel covers each way: above one it is made from all of them, not
+   along the edges. The sizes of the sheet below are in the shader too. */
+enum { SHARPER, GRAIN, GRAIN_STEP, GRAIN_PLACES, COVERS = GRAIN_PLACES + 4 };
+static const float sharper = 0.8f, sharper_wide = 0.32f, grain = 0.0058f;      /* the wide nets draw sharper themselves */
 /* So many texels of the grain lie across the picture, however large it is: it belongs to the film. But they are never
    smaller than a pixel. */
 static const float grain_across = 2600.0f;
@@ -55,15 +53,24 @@ void movie_follow(void)
 static bool frame_begin(Frame *frame, u32 number, bool with_net)
 {
     static u32 texels[MOVIE_WIDTH * MOVIE_HEIGHT];
-    u32 top = movie_shown.movie == MOVIE_ENDING && number >= TEXT_PAGE ? TEXT_PAGE_TOP : PICTURE_TOP, size;
+    u32 top = movie_picture_top(movie_shown.movie, number), size;
     const u8 *data = movie_stream_frame(number, &size);
 
     if (data == NULL) {
         return false;
     }
     movie_net_end();                    /* it may still have the frame that was here */
-    movie_frame_unpack(data, size, texels);
-    movie_smooth(texels + top * MOVIE_WIDTH, movie_frame_coarse(data, size), &frame->parts);
+    if (with_net && movie_quality() >= MOVIE_MEDIUM) {
+        const MovieParts *parts = movie_window_frame(movie_shown.movie, number);
+
+        if (parts == NULL) {
+            return false;
+        }
+        frame->parts = *parts;
+    } else {
+        movie_frame_unpack(data, size, texels);
+        movie_smooth(texels + top * MOVIE_WIDTH, movie_frame_coarse(data, size), &frame->parts);
+    }
     if (with_net) {
         movie_net_begin(&frame->parts, movie_shown.movie, number);
     }
@@ -73,20 +80,37 @@ static bool frame_begin(Frame *frame, u32 number, bool with_net)
     return true;
 }
 
-/* Puts the frame into the image of its size. */
-static void frame_send(const Frame *frame, nshvc_image small, nshvc_image large)
+/* Puts the frame into the image of its size. One that the GPU failed to draw is shown as the disc has it. */
+static void frame_send(Frame *frame, nshvc_image small, nshvc_image large)
 {
     static u32 texels[MOVIE_WIDTH * PICTURE_HEIGHT];
+    const u32 *made = frame->is_large ? movie_net_end() : NULL;
 
+    frame->is_large = made != NULL;
     if (frame->is_large) {
-        nshvc_image_write(large, movie_net_end());
+        nshvc_image_write(large, made);
     } else {
         movie_join(&frame->parts, texels);
         nshvc_image_write(small, texels);
     }
 }
 
-/* Whether this computer is quick enough for the net: by how long the pictures took that had to wait for it. With one
+/* The frame's picture just as the disc has it. */
+static bool frame_send_plain(u32 number, nshvc_image small)
+{
+    static u32 texels[MOVIE_WIDTH * MOVIE_HEIGHT];
+    u32 size;
+    const u8 *data = movie_stream_frame(number, &size);
+
+    if (data == NULL) {
+        return false;
+    }
+    movie_frame_unpack(data, size, texels);
+    nshvc_image_write(small, texels + movie_picture_top(movie_shown.movie, number) * MOVIE_WIDTH);
+    return true;
+}
+
+/* Whether this computer is quick enough for the small net: by how long the pictures took that had to wait for it. With one
    core there is nobody to make a frame while the game goes on. */
 static bool is_quick(bool waited)
 {
@@ -107,9 +131,17 @@ static nshvc_image image_now(bool with_net, bool *is_large)
     static u8 sent_movie;               /* what the image has */
     static u32 sent_number;
     static bool sent_large, waited;     /* `waited`: the last picture did, for the net */
+    static unsigned quality;
     u32 number = movie_frame_due();
 
-    with_net = is_quick(waited) && with_net;
+    if (quality != movie_quality()) {   /* chosen anew in the pause screen: the picture that stands changes too */
+        quality = movie_quality();
+        next.number = sent_number = 0;
+        sent_large = waited = false;
+    }
+    if (quality < MOVIE_MEDIUM) {
+        with_net = is_quick(waited) && with_net;
+    }
     waited = false;
     if (small.id == 0) {
         small = nshvc_image_create(MOVIE_WIDTH, PICTURE_HEIGHT, NSHVC_IMAGE_RGBA);
@@ -124,7 +156,12 @@ static nshvc_image image_now(bool with_net, bool *is_large)
         sent_number = 0;
         sent_large = false;
     }
-    if (number != sent_number) {
+    if (quality == MOVIE_ORIGINAL) {
+        if (number != sent_number && frame_send_plain(number, small)) {
+            sent_number = number;
+        }
+        with_net = false;
+    } else if (number != sent_number) {
         bool is_ready = next.number == number && next.movie == movie_shown.movie;
 
         if (is_ready || frame_begin(&next, number, with_net)) {
@@ -189,8 +226,10 @@ void movie_draw(void)
     s32 width = MOVIE_WIDTH, height = PICTURE_HEIGHT, wide, high;
     nshvc_image image;
     nshvc_rect place;
-    bool is_large;
+    bool is_large, is_wide, is_made;    /* by a wide net; and by any, with sheet and grain */
 
+    movie_quality_find();
+    is_wide = movie_quality() >= MOVIE_MEDIUM;
     if (window.width > 0 && window.height > 0) {
         width = window.width;
         height = window.height;
@@ -210,17 +249,20 @@ void movie_draw(void)
         list = nshvc_draw_list_create();
         along_edges.shader = nshvc_shader_load("movie");
         shown = along_edges;
-        shown.inputs[SHARPER] = sharper;
         shown.inputs[GRAIN] = grain;
     }
-    image = image_now(wide > TWICE_WIDTH, &is_large);
-    if (wide > TWICE_WIDTH) {
+    is_made = is_wide || (movie_quality() == MOVIE_LOW && wide > TWICE_WIDTH);
+    image = image_now(is_made, &is_large);
+    if (is_made) {
         image = sheet_of(image, is_large ? NULL : &along_edges);
         shown.inputs[GRAIN_STEP] = (float)wide > grain_across ? grain_across / (float)wide : 1.0f;
         grain_places(&shown.inputs[GRAIN_PLACES]);
+        shown.inputs[SHARPER] = is_wide ? sharper_wide : sharper;
+        shown.inputs[COVERS] = is_wide ? (float)MOVIE_NET_WIDTH / (float)wide : 0.0f;
     }
     nshvc_screen_set(&screen);
     nshvc_draw_list_clear(list, (u32)width, (u32)height);
-    nshvc_draw_image(list, image, &place, wide > TWICE_WIDTH ? &shown : wide > MOVIE_WIDTH ? &along_edges : NULL);
+    nshvc_draw_image(list, image, &place,
+                     is_made ? &shown : movie_quality() == MOVIE_LOW && wide > MOVIE_WIDTH ? &along_edges : NULL);
     nshvc_picture_lists(&list, 1, (u32)movie_shown.faded * 255 / FADE_UPDATES << 24);      /* black over it */
 }
