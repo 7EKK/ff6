@@ -1,4 +1,4 @@
-"""The wide net of the movies, in MLX, number for number what movie_net.c and the GPU make of the same weights."""
+"""The net of the movies, in MLX, number for number what movie_net.c and the GPU make of the same weights."""
 import struct
 
 import mlx.core as mx

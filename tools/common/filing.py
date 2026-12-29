@@ -43,7 +43,7 @@ INCLUDE = 'asm/ff6/include/'
 NEVER_DIRS = ('build/', 'references/')
 NEVER_EXT = ('.sfc', '.smc', '.swc', '.fig', '.srm')
 PICTURES = ('.png', '.jpg', '.jpeg', '.gif')
-NETS = ('native/ff6/models/f96.bin', 'native/ff6/models/f160.bin')
+NETS = ('native/ff6/models/restored.bin',)
 
 MNEMONICS = set('''adc and asl bcc bcs beq bit bmi bne bpl bra brk brl bvc bvs cmp cop cpx cpy dec eor inc jml jmp jsl
     jsr lda ldx ldy lsr ora rol ror sbc sta stx sty stz trb tsb

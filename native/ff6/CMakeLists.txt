@@ -75,18 +75,17 @@ target_include_directories(ff6 PRIVATE src)
 target_compile_definitions(ff6 PRIVATE ${state_definitions})
 target_compile_options(ff6 PRIVATE -std=gnu11 -Wall -Wextra)
 
-# The nets that draw the movies on the GPU (src/movie/movie_net.c) are in the program itself, so the builder's copies, which
-# have no data, have them too. Metal has a way of its own; compute/ is for the others.
-set(movie_models "${CMAKE_CURRENT_SOURCE_DIR}/models")
-set(movie_weights "${movie_models}/f96.bin;${movie_models}/f160.bin")
+# The net that draws the movies on the GPU (src/movie/movie_net.c) is in the program itself, so the builder's copies, which
+# have no data, have it too. Metal has a way of its own; compute/ is for the others.
+set(movie_model "${CMAKE_CURRENT_SOURCE_DIR}/models/restored.bin")
 if(NSHVC_RENDER STREQUAL "metal")
   enable_language(OBJC)
   target_sources(ff6 PRIVATE src/movie/movie_gpu.m)
   target_compile_definitions(ff6 PRIVATE FF6_MOVIE_GPU)
   set_source_files_properties(src/movie/movie_gpu.m PROPERTIES
     COMPILE_OPTIONS "-fobjc-arc"
-    COMPILE_DEFINITIONS "MODEL_DIR=\"${movie_models}/\""
-    OBJECT_DEPENDS "${movie_weights}")
+    COMPILE_DEFINITIONS "MOVIE_MODEL=\"${movie_model}\""
+    OBJECT_DEPENDS "${movie_model}")
   target_link_libraries(ff6 PRIVATE "-framework MetalPerformanceShaders" "-framework MetalPerformanceShadersGraph")
 elseif(NSHVC_RENDER MATCHES "^(vulkan|d3d11|d3d12)$")
   target_compile_definitions(ff6 PRIVATE FF6_MOVIE_GPU)
@@ -121,6 +120,6 @@ elseif(NSHVC_RENDER MATCHES "^(vulkan|d3d11|d3d12)$")
   endif()
   target_sources(ff6 PRIVATE compute/network.c)
   set_source_files_properties(compute/network.c PROPERTIES
-    COMPILE_DEFINITIONS "MODEL_DIR=\"${movie_models}/\";MOVIE_PROGRAM=\"${movie_program}\""
-    OBJECT_DEPENDS "${movie_weights};${movie_program};${movie_dxil}")
+    COMPILE_DEFINITIONS "MOVIE_MODEL=\"${movie_model}\";MOVIE_PROGRAM=\"${movie_program}\""
+    OBJECT_DEPENDS "${movie_model};${movie_program};${movie_dxil}")
 endif()

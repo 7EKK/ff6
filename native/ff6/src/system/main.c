@@ -47,6 +47,7 @@ static void init(void)
     nshvc_shades_smooth(SHADE_STEPS);   /* the windows' shades and all others that go down the lines */
     state_start();
     settings_start();
+    movie_quality_start();
     language_start();
     sound_state_start();
     quick_save_start();

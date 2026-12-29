@@ -91,7 +91,7 @@ class Film:
         return self._plane(number, 2 * H * W, (2, H // 2, W // 2))      # blue, red
 
     def dots(self, number):
-        """The four numbers that a net gets for each dot, as put_in in movie_net.c makes them."""
+        """The four numbers that a net gets for each dot, as take_dots in movie_net.c makes them."""
         planes = [self.rough(number)[..., None], self.bright(number)[..., None],
                   twice(self.colour(number).transpose(1, 2, 0))]
         return np.ascontiguousarray(np.concatenate(planes, -1) / 255, np.float32)

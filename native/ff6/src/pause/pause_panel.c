@@ -77,12 +77,10 @@ static const char *setting_stands(PauseItem item)
         return VER("English", "にほんご");
     case ITEM_MOVIES:
         switch (movie_quality()) {
-        case MOVIE_HIGH:
-            return VER("High", "たかい");
-        case MOVIE_MEDIUM:
-            return VER("Medium", "ふつう");
-        case MOVIE_LOW:
-            return VER("Low", "ひくい");
+        case MOVIE_OFF:
+            return VER("Off", "オフ");
+        case MOVIE_RESTORED:
+            return VER("Restored", "しゅうふく");
         default:
             return VER("Original", "オリジナル");
         }

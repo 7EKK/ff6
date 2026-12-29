@@ -1,7 +1,7 @@
 """judge.py lessons|scenes NAME...: how well a net draws scenes that it was not taught with.
 
 NAME is CHECKPOINT:WIDTH, a net in MLX, or LIBRARY:WIDTH, the game's own code (player.c, by `judge.py library OUT
-MODELS`). USE=valid takes the scenes kept for choosing; without it, the last test's. EACH=1 adds a row for each film.
+MODEL`, the net's file as save_model in net.py writes it). USE=valid takes the scenes kept for choosing; without it, the last test's. EACH=1 adds a row for each film.
 
 lessons: made ones, whose true pictures are known (checkpoints only). error and slope: how far light and its slopes are
   from the true ones. hold, hold lines: rms change where the true picture does not change. moving: rms error of the change
@@ -37,9 +37,9 @@ LIGHT = np.array([.299, .587, .114], np.float32)
 LARGE = np.s_[:4 * H, :4 * W]
 
 
-def build_library(out, models):
+def build_library(out, model):
     objects = f'{out}.o'
-    subprocess.run(['cc', '-O3', '-fobjc-arc', *INCLUDES, f'-DMODEL_DIR="{Path(models).resolve()}/"', '-c',
+    subprocess.run(['cc', '-O3', '-fobjc-arc', *INCLUDES, f'-DMOVIE_MODEL="{Path(model).resolve()}"', '-c',
                     str(GAME / 'src/movie/movie_gpu.m'), '-o', objects], check=True)
     sources = [GAME / f'src/movie/movie_{part}.c' for part in ('frame', 'net', 'motion', 'smooth', 'stream')]
     apple = ('Metal', 'MetalPerformanceShaders', 'MetalPerformanceShadersGraph', 'Foundation')
@@ -82,7 +82,7 @@ def draw_with_net(path, width, name, first, count, before=8):
 
 def draw_with_game(path, width, name, first, count, before=8):
     lib = ctypes.CDLL(str(Path(path).resolve()))
-    assert lib.player_width(int(width))
+    assert lib.player_open()
     words, out = np.empty((4 * H, 4 * W), np.uint32), []
     for number in range(max(1, first - before), first + count):
         assert lib.player_frame(FILMS.index(name) + 1, number, pointer(words))

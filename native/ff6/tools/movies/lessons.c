@@ -1,5 +1,5 @@
 /*
- * lessons.c: lessons for the wide nets of the movies: stretches of film whose clean large pictures are known.
+ * lessons.c: lessons for the net of the movies: stretches of film whose clean large pictures are known.
  *
  * A lesson is made of large stills. The movies are rendered films, so the stills are moved about as a camera and what it
  * sees move: smoothly, nearer and further, and blurred along the way when it is quick. Shapes with soft or sharp edges

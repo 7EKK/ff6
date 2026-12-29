@@ -44,13 +44,9 @@ that is mine to the public domain, with a fallback licence for countries
 where copyright cannot be waived outright. That fallback is why CC0 was
 chosen over the Unlicense, which has the same intent but no fallback.
 
-Two small parts of the native game's movie player come from others' work under
-the MIT license, with their notices in the files: the numbers of the small net
-that draws the movies larger (`native/ff6/src/movie/movie_net_weights.h`), which
-began as [ArtCNN](https://github.com/Artoriuz/ArtCNN) by João Chrisóstomo and
-were taught on from there by the example of
-[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), and the method of AMD's
-FidelityFX Super Resolution 1.0 (`native/ff6/shaders/movie.shade`).
+One small part of the native game's movie player comes from others' work under
+the MIT license, with its notice in the file: the method of AMD's FidelityFX
+Super Resolution 1.0 (`native/ff6/shaders/movie.shade`).
 
 ## The native game: Final Fantasy VI Remastered
 

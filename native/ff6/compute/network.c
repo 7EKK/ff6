@@ -1,6 +1,6 @@
 #include "network.h"
 
-// Embed the exact same model files as Metal in the executable, including
+// Embed the exact same model file as Metal in the executable, including
 // Android shared libraries and the releases, which have no data.
 #if defined(_WIN32)
 #define SECTION ".section .rdata,\"dr\"\n"
@@ -15,24 +15,22 @@
 #define EMBED(name,path) __asm__(SECTION ".p2align 4\n.globl " PREFIX #name "\n" PREFIX #name ":\n" \
     ".incbin \"" path "\"\n.globl " PREFIX #name "_end\n" PREFIX #name "_end:\n.text"); \
     extern const unsigned char name[],name##_end[]
-EMBED(film96, MODEL_DIR "f96.bin");
-EMBED(film160, MODEL_DIR "f160.bin");
+EMBED(film, MOVIE_MODEL);
 EMBED(program, MOVIE_PROGRAM);
 #ifdef FF6_D3D12
 EMBED(movie_dxil, MOVIE_DXIL);
 #endif
 
-int network_init(Network *n, int w, int h, unsigned width)
+int network_init(Network *n, int w, int h)
 {
-    if ((width != 96 && width != 160) || w != 320 || h != 160) return 0;
-    const unsigned char *bytes = width == 96 ? film96 : film160;
-    const unsigned char *end = width == 96 ? film96_end : film160_end;
+    if (w != 320 || h != 160) return 0;
     uint32_t head[3]; // channels, layers, inputs
     enum { HEAD = 4+sizeof head };
-    if (end-bytes < HEAD || memcmp(bytes,"FF6M",4)) return 0;
-    memcpy(head,bytes+4,sizeof head);
-    if (head[0] != width || head[1] != NET_LAYERS || head[2] != MOVIE_GPU_INPUTS) return 0;
-    n->weights = bytes+HEAD;
+    if (film_end-film < HEAD || memcmp(film,"FF6M",4)) return 0;
+    memcpy(head,film+4,sizeof head);
+    unsigned width = head[0];
+    if (width == 0 || width > 512 || width%4 || head[1] != NET_LAYERS || head[2] != MOVIE_GPU_INPUTS) return 0;
+    n->weights = film+HEAD;
     unsigned offset = 0;
     for (unsigned i=0; i<NET_LAYERS; i++) {
         unsigned ci = i ? width : MOVIE_GPU_INPUTS, co = i==NET_LAYERS-1 ? MOVIE_GPU_OUTPUTS : width;
@@ -43,5 +41,5 @@ int network_init(Network *n, int w, int h, unsigned width)
         n->size[to[i]] = w*h*co*sizeof(float);
     }
     n->size[NET_WEIGHTS] = offset*16;
-    return n->size[NET_WEIGHTS] == (size_t)(end-bytes-HEAD);
+    return n->size[NET_WEIGHTS] == (size_t)(film_end-film-HEAD);
 }

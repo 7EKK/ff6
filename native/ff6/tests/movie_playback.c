@@ -1,4 +1,4 @@
-/* Run from assets/ with a width. Exercise the native stream, decoder, temporal
+/* Run from assets/. Exercise the native stream, decoder, temporal
    history and GPU path in order. Files and jobs are tools/movies/engine.c's. */
 #include <assert.h>
 #include <math.h>
@@ -39,7 +39,7 @@ static void measure(Movie movie, u32 first)
         const MovieParts *decoded = movie_window_frame(movie, n);
         assert(decoded);
         parts[c] = *decoded;
-        movie_net_begin(&parts[c], movie, n);
+        movie_net_begin(movie, n);
         const u32 *frame = movie_net_end();
         assert(frame);
         if (k>=2) time_ms[count++] = now()-begin;
@@ -92,17 +92,17 @@ static void measure(Movie movie, u32 first)
            sqrt(outline/fmax(1,dark_weight)), sqrt(contrast/fmax(1,dark_weight)), motion/fmax(1,moving), dark_weight);
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     /* Stretches from both movies, still and moving, some across a cut. */
     static const struct { Movie movie; u32 first; } parts_of[] = {
         { MOVIE_OPENING, 425 }, { MOVIE_OPENING, 1230 }, { MOVIE_OPENING, 1845 }, { MOVIE_OPENING, 2150 },
         { MOVIE_ENDING, 170 }, { MOVIE_ENDING, 1150 }, { MOVIE_ENDING, 1880 }, { MOVIE_ENDING, 2750 }
     };
-    if (argc!=2 || !movie_net_select(atoi(argv[1]))) return 1;
+    if (!movie_net_open()) return 1;
     for (u32 n = 0; n < PARTS; n++) measure(parts_of[n].movie,parts_of[n].first);
     movie_stream_close();
-    movie_net_select(0);
+    movie_net_close();
     qsort(time_ms,count,sizeof(double),compare);
     printf("ms median %.2f p95 %.2f max %.2f\n",time_ms[count/2],time_ms[count*95/100],time_ms[count-1]);
 }

@@ -233,10 +233,10 @@ void movie_gpu_free(void *model)
     free(g);
 }
 
-void *movie_gpu_new(int w, int h, unsigned width, float **input)
+void *movie_gpu_new(int w, int h, float **input)
 {
     Gpu *g = calloc(1,sizeof *g);
-    if (!g || !network_init(&g->net,w,h,width) || !(g->input = malloc(g->net.size[NET_INPUT])) || !setup(g)) {
+    if (!g || !network_init(&g->net,w,h) || !(g->input = malloc(g->net.size[NET_INPUT])) || !setup(g)) {
         movie_gpu_free(g);
         return NULL;
     }

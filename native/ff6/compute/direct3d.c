@@ -271,10 +271,10 @@ void movie_gpu_free(void *model)
     free(g);
 }
 
-void *movie_gpu_new(int w, int h, unsigned width, float **input)
+void *movie_gpu_new(int w, int h, float **input)
 {
     Gpu *g = calloc(1,sizeof *g);
-    if (!g || !network_init(&g->net,w,h,width)) goto fail;
+    if (!g || !network_init(&g->net,w,h)) goto fail;
 #ifdef FF6_D3D12
     if (strcmp(rr_name(),"d3d12")==0) {
         if (!setup12(g)) goto fail;

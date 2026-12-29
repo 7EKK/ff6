@@ -1,34 +1,35 @@
-/* Built with -DFF6_MOVIE_GPU; movie_quality.c is included, so that each case begins as the program does. Simulate slow and missing devices without a GPU. */
+/* movie_quality.c is included, so that each case begins as the program does. Slow and missing devices are made up. */
 #include <assert.h>
-#include "movie/movie.h"
-#include "nshvc/nshvc.h"
-#include "movie/movie_quality.c"
 #include <stdio.h>
+#include "movie/movie_quality.c"
 
-static int saved = -1, selected, limit, frames, hiccup;
-static bool available = true, present = true;
+static int saved = -1, slow_from = 1000, frames, hiccup, opened;
+static bool available = true, present = true, is_open;
 static int window = 1280;
 static double now;
 
 int nshvc_save_read(const char *name, void *data, u32 size)
 {
+    (void)name;
+    (void)size;
     if (saved < 0) return -1;
-    *(u8 *)data = saved;
+    *(u8 *)data = (u8)saved;
     return 1;
 }
 
 int nshvc_save_write(const char *name, const void *data, u32 size)
 {
+    (void)name;
+    (void)size;
     saved = *(const u8 *)data;
     return 1;
 }
 
-bool movie_is_there(Movie movie) { return present; }
-bool movie_shows(void) { return true; }
+bool movie_is_there(Movie movie) { return present && movie != MOVIE_NONE; }
 nshvc_display nshvc_display_info(void) { return (nshvc_display){ .width = window }; }
 /* As movie_stream.c: ten sectors a frame, of which it keeps those from 40 before the time asked for to 60 after. */
 static u32 read_for;
-void movie_stream_to(Movie movie, u32 at) { read_for = at * 150 / 60; }
+void movie_stream_to(Movie movie, u32 at) { (void)movie; read_for = at * 150 / 60; }
 void movie_stream_close(void) {}
 const u8 *movie_stream_frame(u32 n, u32 *size)
 {
@@ -41,19 +42,26 @@ const u8 *movie_stream_frame(u32 n, u32 *size)
 const MovieParts *movie_window_frame(Movie movie, u32 n)
 {
     static MovieParts parts;
+
+    (void)movie;
+    (void)n;
     return &parts;
 }
 double nshvc_seconds(void) { return now; }
 
-bool movie_net_select(unsigned width)
+bool movie_net_open(void)
 {
-    selected = width;
-    return width < MOVIE_MEDIUM || available;
+    opened++;
+    is_open = available;
+    return is_open;
 }
-void movie_net_begin(const MovieParts *parts, Movie movie, u32 n)
+void movie_net_close(void) { is_open = false; }
+void movie_net_begin(Movie movie, u32 n)
 {
+    (void)movie;
+    assert(is_open);
     frames++;
-    now += n == 260 || (int)n == hiccup || (n >= 265 && selected > limit) ? 0.060 : 0.020;
+    now += n == 260 || (int)n == hiccup || (int)n >= slow_from ? 0.060 : 0.020;
 }
 const u32 *movie_net_end(void)
 {
@@ -61,64 +69,73 @@ const u32 *movie_net_end(void)
     return &pixel;
 }
 
-/* The program starts. */
-static unsigned begins(void)
+/* The program starts, and the first movie shows. */
+static MovieQuality begins(void)
 {
-    quality = MOVIE_LOW;
-    is_found = false;
-    frames = 0;
-    movie_quality_find();
+    quality = MOVIE_ORIGINAL;
+    is_found = is_open = false;
+    frames = opened = 0;
+    movie_quality_start();
+    if (movie_quality() != MOVIE_OFF) {
+        movie_quality_find();
+    }
     return movie_quality();
 }
 
 int main(void)
 {
-    static const int tiers[] = { MOVIE_HIGH, MOVIE_MEDIUM, MOVIE_LOW };
-
-    /* Without the movies, or a window, nothing is tried and nothing kept. */
+    /* Without the movies, or a window, nothing is tried. */
     present = false;
-    assert(begins() == MOVIE_LOW && saved == -1 && frames == 0);
+    assert(begins() == MOVIE_ORIGINAL && frames == 0);
     present = true;
     window = 0;
-    assert(begins() == MOVIE_LOW && saved == -1 && frames == 0);
+    assert(begins() == MOVIE_ORIGINAL && frames == 0);
     window = 1280;
-    for (unsigned i = 0; i < 3; i++) {
-        saved = -1;
-        limit = tiers[i];
-        assert(begins() == (unsigned)limit && saved == limit && selected == limit);
-    }
-    /* Once found it is not looked for again. */
+    /* A device that keeps up has them restored. That is not the player's choice: it is not kept, and tried each time. */
+    assert(begins() == MOVIE_RESTORED && frames == 7 && is_open && saved == -1);
     frames = 0;
     movie_quality_find();
     assert(frames == 0);
-    /* One slow frame does not cost a tier. */
-    saved = -1;
-    limit = MOVIE_HIGH;
+    assert(begins() == MOVIE_RESTORED && frames == 7 && saved == -1);
+    /* A slow frame does not cost it. */
     hiccup = 262;
-    assert(begins() == MOVIE_HIGH);
+    assert(begins() == MOVIE_RESTORED);
     hiccup = 0;
-    /* What was chosen holds, without a trial. */
+    /* A slow device, which is not kept waiting, and one that cannot at all. */
+    slow_from = 0;
+    assert(begins() == MOVIE_ORIGINAL && frames == 4 && !is_open && saved == -1);
+    slow_from = 1000;
+    available = false;
+    assert(begins() == MOVIE_ORIGINAL && frames == 0 && saved == -1);
+    available = true;
+    /* What was chosen holds, without a trial, on a slow device too. */
+    slow_from = 0;
+    saved = MOVIE_RESTORED;
+    assert(begins() == MOVIE_RESTORED && frames == 0 && is_open);
+    slow_from = 1000;
     saved = MOVIE_ORIGINAL;
-    assert(begins() == MOVIE_ORIGINAL && frames == 0);
-    for (unsigned i = 0; i < 4; i++) {
-        static const int next[] = { MOVIE_LOW, MOVIE_MEDIUM, MOVIE_HIGH, MOVIE_ORIGINAL };
+    assert(begins() == MOVIE_ORIGINAL && frames == 0 && opened == 0);
+    saved = MOVIE_OFF;
+    assert(begins() == MOVIE_OFF && frames == 0 && opened == 0);
+    /* Off, Original, Restored, and round again; each is kept. */
+    for (unsigned i = 0; i < 3; i++) {
+        static const MovieQuality next[] = { MOVIE_ORIGINAL, MOVIE_RESTORED, MOVIE_OFF };
 
         movie_quality_next();
-        assert(movie_quality() == (unsigned)next[i] && saved == next[i] && selected == next[i]);
+        assert(movie_quality() == next[i] && saved == (int)next[i] && is_open == (next[i] == MOVIE_RESTORED));
     }
-    /* A GPU that has gone: the small net, what was chosen is kept, and the wide ones are passed over. */
+    /* A GPU that has gone: the disc's picture, what was chosen is kept, and Restored is passed over. */
     available = false;
-    saved = MOVIE_HIGH;
-    assert(begins() == MOVIE_LOW && saved == MOVIE_HIGH);
+    saved = MOVIE_RESTORED;
+    assert(begins() == MOVIE_ORIGINAL && saved == MOVIE_RESTORED);
+    movie_quality_next();
+    assert(movie_quality() == MOVIE_OFF);
     movie_quality_next();
     assert(movie_quality() == MOVIE_ORIGINAL);
-    movie_quality_next();
-    assert(movie_quality() == MOVIE_LOW);
-    /* A file with something else in it. */
+    /* The file of an earlier build, with the width of one of its nets. */
     available = true;
-    saved = 7;
-    limit = MOVIE_MEDIUM;
-    assert(begins() == MOVIE_MEDIUM);
+    saved = 160;
+    assert(begins() == MOVIE_RESTORED && frames == 7);
     puts("movie quality: good");
     return 0;
 }

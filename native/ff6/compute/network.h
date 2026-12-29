@@ -18,5 +18,5 @@ typedef struct Network {
 
 static const int from[NET_LAYERS] = {NET_INPUT, NET_SKIP, NET_A, NET_B, NET_A, NET_B, NET_A};
 static const int to[NET_LAYERS] = {NET_SKIP, NET_A, NET_B, NET_A, NET_B, NET_A, NET_OUTPUT};
-int network_init(Network *net, int w, int h, unsigned width);
+int network_init(Network *net, int w, int h);
 extern const unsigned char program[], program_end[];

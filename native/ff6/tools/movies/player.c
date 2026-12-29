@@ -7,25 +7,22 @@
 
 #include "movie/movie.h"
 
-int player_width(int width)
+int player_open(void)
 {
-    return movie_net_select(width);
+    return movie_net_open();
 }
 
 /* A frame at four times its size, a word a dot. False when the movie has no such frame or the net failed. */
 int player_frame(int movie, u32 number, u32 *out)
 {
-    static MovieParts parts;
-    const MovieParts *seen;
     const u32 *made;
     u32 size;
 
     movie_stream_to(movie, number * UPDATES_A_FRAME);
-    if (movie_stream_frame(number, &size) == NULL || (seen = movie_window_frame(movie, number)) == NULL) {
+    if (movie_stream_frame(number, &size) == NULL) {
         return 0;
     }
-    parts = *seen;
-    movie_net_begin(&parts, movie, number);
+    movie_net_begin(movie, number);
     made = movie_net_end();
     if (made == NULL) {
         return 0;

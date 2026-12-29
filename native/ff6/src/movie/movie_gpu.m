@@ -1,11 +1,8 @@
 #import <MetalPerformanceShadersGraph/MetalPerformanceShadersGraph.h>
 #include "movie/movie_gpu.h"
 
-#define MODEL(width) __asm__(".section __TEXT,__const\n.p2align 4\n_film" #width ":\n" \
-    ".incbin \"" MODEL_DIR "f" #width ".bin\"\n_film" #width "_end:\n.text"); \
-    extern const unsigned char film##width[], film##width##_end[]
-MODEL(96);
-MODEL(160);
+__asm__(".section __TEXT,__const\n.p2align 4\n_film:\n.incbin \"" MOVIE_MODEL "\"\n_film_end:\n.text");
+extern const unsigned char film[], film_end[];
 
 @interface FilmGraph : NSObject {
 @public
@@ -41,19 +38,17 @@ const float *movie_gpu_run(void *model)
     }
 }
 
-void *movie_gpu_new(int w, int h, unsigned expected, float **input)
+void *movie_gpu_new(int w, int h, float **input)
 {
     @autoreleasepool {
         @try {
-            const unsigned char *start = expected == 96 ? film96 : film160;
-            const unsigned char *end = expected == 96 ? film96_end : film160_end;
-            NSData *data = [NSData dataWithBytesNoCopy:(void *)start length:end-start freeWhenDone:NO];
+            NSData *data = [NSData dataWithBytesNoCopy:(void *)film length:film_end-film freeWhenDone:NO];
             uint32_t head[3];           /* channels, layers, inputs */
             enum { HEAD = 4 + sizeof head, IN = MOVIE_GPU_INPUTS, OUT = MOVIE_GPU_OUTPUTS, LAST = MOVIE_GPU_LAYERS-1 };
             if (data.length < HEAD || memcmp(data.bytes, "FF6M", 4)) return NULL;
             memcpy(head, (const char *)data.bytes + 4, sizeof head);
-            if (head[0] != expected || head[1] != MOVIE_GPU_LAYERS || head[2] != IN) return NULL;
-            NSUInteger width = expected;
+            if (head[1] != MOVIE_GPU_LAYERS || head[2] != IN) return NULL;
+            NSUInteger width = head[0];
             NSUInteger count = 9*width*(IN+(LAST-1)*width+OUT) + LAST*width+OUT;
             if (data.length != HEAD+count*sizeof(float)) return NULL;
             id<MTLDevice> device = MTLCreateSystemDefaultDevice();

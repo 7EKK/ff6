@@ -1,169 +1,58 @@
 /*
- * movie_net.c: a frame drawn anew at four times its size, by a net that has learnt these two movies.
+ * movie_net.c: a frame drawn anew at four times its size, by a net that has learnt these two movies. It runs on the GPU
+ * (movie_gpu.h); what goes in is made here, and the picture from what comes out.
  *
  * It has seven layers. In each, every number of every dot is a sum over the numbers that the dot and its eight
- * neighbours had in the layer before, each times a weight. Four go in for a dot: its brightness as it was unpacked,
- * the same without the packing's traces, and its colour. Sixteen a dot go from layer to layer, of which those below
- * nothing become nothing; at the end the first layer's are added. The last layer makes 24 of them: the brightness of
- * the sixteen dots that take the place of one, and how the colour, which is there for two by two of those, differs from
- * the picture's evenly enlarged.
- *
- * The weights are in several tables, each for the scenes it draws best (movie_net_weights.h). All were taught from the
- * same first one, so where one scene turns into another the table can turn into the next one's too.
- *
- * The wide nets run on the GPU, with the same layers and output. More goes in: see below.
- * The small net uses plain sums, so it runs on any processor and is the same everywhere. It is a lot of them, 800 million a frame.
- * So a frame is made while the one before it shows, by the engine's other threads: the picture is cut into bands, a
- * job each, which know as many rows beyond their own as a dot can depend on.
+ * neighbours had in the layer before, each times a weight. Between the layers those below nothing become nothing; at the
+ * end the first layer's are added. The last layer makes 24 for a dot: the brightness of the sixteen dots that take its
+ * place, and how the colour, which is there for two by two of those, differs from the picture's evenly enlarged. The
+ * weights are in models/restored.bin.
  */
 #include <stdatomic.h>
 #include <string.h>
 
 #include "movie/movie.h"
 #include "movie/movie_gpu.h"
-#include "movie/movie_net_weights.h"
 #include "nshvc/nshvc.h"
 
-enum { ADDING_LAYER = 5, LAST_LAYER = 6, FIRST_INPUTS = 4, NUMBERS = 16, LAST_NUMBERS = 24, LANES = 4 };
-enum { DOTS_AT_ONCE = 4, LAST_DOTS_AT_ONCE = 2 };
-enum { BANDS = 2, BAND = PICTURE_HEIGHT / BANDS, BEYOND = 8 };
-/* Round what a band works on lies one dot of nothing, so that every dot has eight neighbours. */
-enum { LINE = MOVIE_WIDTH + 2, LINES = BAND + 2 * BEYOND + 2 };
-enum { TURNING = 10 };                  /* frames that a table takes to turn into the next */
-
-typedef float Four __attribute__((vector_size(16), aligned(4), may_alias));     /* four numbers worked on together */
-
-typedef struct Band {
-    float in[LINES * LINE * FIRST_INPUTS];
-    float first[LINES * LINE * NUMBERS], even[LINES * LINE * NUMBERS], odd[LINES * LINE * NUMBERS];
-    float made[BAND + 2 * BEYOND][MOVIE_WIDTH * LAST_NUMBERS];
-    float red[2 * (BAND + 2 * BEYOND)][2 * MOVIE_WIDTH], blue[2 * (BAND + 2 * BEYOND)][2 * MOVIE_WIDTH];
-} Band;
-
-static const MovieParts *source;
 #ifdef FF6_MOVIE_GPU
+
+enum { LAST_NUMBERS = MOVIE_GPU_OUTPUTS };
+
 static void *graph;
-static const MovieDot *middle_dots;                    /* the wide nets' own numbers of the frame */
+static const MovieDot *middle_dots;     /* the frame's own numbers */
 /* What was drawn last, as the net made it: its brightness, and its colour at half the size, blue and red. */
 static float drawn_bright[MOVIE_NET_HEIGHT][MOVIE_NET_WIDTH];
 static float drawn_colour[MOVIE_NET_HEIGHT / 2][MOVIE_NET_WIDTH / 2][2];
 static float drawn_frames[MOVIE_NET_HEIGHT / 2][MOVIE_NET_WIDTH / 2];  /* how many frames it stands for, at that size */
-/* What a wide net made of a frame: its numbers, how much of the picture drawn last stays in each quarter of a dot, and
-   the colour of that picture there. */
+/* What the net made of a frame: its numbers, how much of the picture drawn last stays in each quarter of a dot, and the
+   colour of that picture there. */
 static float settled[PICTURE_HEIGHT * MOVIE_WIDTH][LAST_NUMBERS], stays[PICTURE_HEIGHT * MOVIE_WIDTH][4];
 static float last_colour[PICTURE_HEIGHT * MOVIE_WIDTH][8];
-#endif
-static float weights[NET_WEIGHTS], added[NET_SUMS];    /* the frame's table */
+/* The frame's colour at twice the disc's size, in levels of 255. */
+static float wide_red[MOVIE_NET_HEIGHT / 2][MOVIE_NET_WIDTH / 2], wide_blue[MOVIE_NET_HEIGHT / 2][MOVIE_NET_WIDTH / 2];
 static u32 texels[MOVIE_NET_HEIGHT * MOVIE_NET_WIDTH];
 static nshvc_job_group in_work;
-static atomic_uint bands_left;          /* of the picture in work */
 
-/* A row of a layer. `from` and `to` are its first dot in the layer before and in this one, `inputs` how many numbers a
-   dot has there, and `fours` how many times four it gets. `dots` are made together. */
-static inline __attribute__((always_inline)) void sum_row(const float *from, unsigned inputs, const float *weight_of,
-                                                          const float *add, float *to, unsigned fours, unsigned dots)
+/* A frame's dots, each number a part of white. */
+static void take_dots(const MovieParts *parts, MovieDot *dots)
 {
-    for (unsigned x = 0; x < MOVIE_WIDTH; x += dots) {
-        const float *weight = weight_of;
-        Four sums[DOTS_AT_ONCE][LAST_NUMBERS / LANES];
-
-        for (unsigned dot = 0; dot < dots; dot++) {
-            for (unsigned n = 0; n < fours; n++) {
-                sums[dot][n] = *(const Four *)(add + n * LANES);
-            }
-        }
-        for (int near = 0; near < 9; near++) {
-            const float *input = from + ((near / 3 - 1) * LINE + (int)x + near % 3 - 1) * (int)inputs;
-
-            for (unsigned i = 0; i < inputs; i++, weight += fours * LANES) {
-                for (unsigned dot = 0; dot < dots; dot++) {
-                    for (unsigned n = 0; n < fours; n++) {
-                        sums[dot][n] += *(const Four *)(weight + n * LANES) * input[dot * inputs + i];
-                    }
-                }
-            }
-        }
-        for (unsigned dot = 0; dot < dots; dot++) {
-            memcpy(to + (x + dot) * fours * LANES, sums[dot], fours * sizeof(Four));
-        }
-    }
-}
-
-static void first_row(const float *from, float *to)
-{
-    sum_row(from, FIRST_INPUTS, weights, added, to, NUMBERS / LANES, DOTS_AT_ONCE);
-}
-
-static void inner_row(const float *from, unsigned layer, float *to)
-{
-    enum { BEFORE = 9 * FIRST_INPUTS * NUMBERS, EACH = 9 * NUMBERS * NUMBERS };
-
-    sum_row(from, NUMBERS, weights + BEFORE + (layer - 1) * EACH, added + layer * NUMBERS, to, NUMBERS / LANES,
-            DOTS_AT_ONCE);
-}
-
-static void last_row(const float *from, float *to)
-{
-    sum_row(from, NUMBERS, weights + NET_WEIGHTS - 9 * NUMBERS * LAST_NUMBERS, added + LAST_LAYER * NUMBERS, to,
-            LAST_NUMBERS / LANES, LAST_DOTS_AT_ONCE);
-}
-
-static float *dots_of(float *layer, unsigned row, unsigned numbers)
-{
-    return layer + ((row + 1) * LINE + 1) * numbers;
-}
-
-/* The picture's rows from `top` on as the first layer has them, each number a part of white. */
-static void put_in(const MovieParts *parts, float *input, unsigned stride, unsigned top, unsigned rows)
-{
-    for (unsigned row = 0; row < rows; row++) {
-        float red[MOVIE_WIDTH], blue[MOVIE_WIDTH], *in = input + row * stride * FIRST_INPUTS;
+    for (unsigned y = 0; y < PICTURE_HEIGHT; y++) {
+        float red[MOVIE_WIDTH], blue[MOVIE_WIDTH];
         unsigned first, second;
-        float part = movie_between(top + row, 2, COLOUR_HEIGHT, &first, &second);
+        float part = movie_between(y, 2, COLOUR_HEIGHT, &first, &second);
 
         movie_enlarge_row(parts->red[first], parts->red[second], part, COLOUR_WIDTH, 2, red);
         movie_enlarge_row(parts->blue[first], parts->blue[second], part, COLOUR_WIDTH, 2, blue);
         for (unsigned x = 0; x < MOVIE_WIDTH; x++) {
-            in[x * FIRST_INPUTS] = parts->rough[top + row][x] / 255.0f;
-            in[x * FIRST_INPUTS + 1] = parts->bright[top + row][x] / 255.0f;
-            in[x * FIRST_INPUTS + 2] = blue[x] / 255.0f;
-            in[x * FIRST_INPUTS + 3] = red[x] / 255.0f;
+            *dots++ = (MovieDot){ {
+                parts->rough[y][x] / 255.0f, parts->bright[y][x] / 255.0f, blue[x] / 255.0f, red[x] / 255.0f
+            } };
         }
     }
 }
 
-/* All seven layers. The row below the last is nothing, whatever a band with more rows left there. */
-static void run_layers(Band *band, unsigned rows)
-{
-    float *layers[] = { band->first, band->even, band->odd };
-
-    for (unsigned n = 0; n < 3; n++) {
-        memset(layers[n] + (rows + 1) * LINE * NUMBERS, 0, LINE * NUMBERS * sizeof(float));
-    }
-    for (unsigned row = 0; row < rows; row++) {
-        first_row(dots_of(band->in, row, FIRST_INPUTS), dots_of(band->first, row, NUMBERS));
-    }
-    for (unsigned layer = 1; layer < LAST_LAYER; layer++) {
-        float *from = layer == 1 ? band->first : layer % 2 == 0 ? band->odd : band->even;
-        float *into = layer % 2 == 0 ? band->even : band->odd;
-
-        for (unsigned row = 0; row < rows; row++) {
-            const float *first = dots_of(band->first, row, NUMBERS);
-            float *to = dots_of(into, row, NUMBERS);
-
-            inner_row(dots_of(from, row, NUMBERS), layer, to);
-            for (unsigned n = 0; n < MOVIE_WIDTH * NUMBERS; n++) {
-                to[n] = layer == ADDING_LAYER ? to[n] + first[n] : to[n] > 0.0f ? to[n] : 0.0f;
-            }
-        }
-    }
-    for (unsigned row = 0; row < rows; row++) {
-        last_row(dots_of(band->odd, row, NUMBERS), band->made[row]);
-    }
-}
-
-#ifdef FF6_MOVIE_GPU
-/* A row of the colour at twice the picture's size, from that of the wide nets' dots: they learnt to add to this one. */
+/* A row of the colour at twice the picture's size, from that of the dots: the net learnt to add to this one. */
 static void enlarge_dots(unsigned row, unsigned part_of_dot, float *to)
 {
     float rows[2][MOVIE_WIDTH];
@@ -177,149 +66,47 @@ static void enlarge_dots(unsigned row, unsigned part_of_dot, float *to)
     }
     movie_enlarge_row(rows[0], rows[1], part, MOVIE_WIDTH, 2, to);
 }
-#endif
 
-/* The colour at twice the picture's size: evenly enlarged, and what the net has of it. Its rows are the band's. */
-static void make_colour(Band *band, unsigned top, unsigned rows)
+/* The colour at twice the picture's size: evenly enlarged, what the net has of it, and what stays of the last one. */
+static void make_colour(unsigned row)
 {
-    for (unsigned row = 0; row < 2 * rows; row++) {
-        const float *made = band->made[row / 2] + NET_TIMES * NET_TIMES + row % 2 * 4;
-        unsigned first, second;
-        float part = movie_between(2 * top + row, NET_TIMES, COLOUR_HEIGHT, &first, &second);
+    float *red = wide_red[row], *blue = wide_blue[row];
 
-#ifdef FF6_MOVIE_GPU
-        if (graph != NULL) {
-            enlarge_dots(2 * top + row, 2, band->blue[row]);
-            enlarge_dots(2 * top + row, 3, band->red[row]);
-        } else
-#endif
-        {
-            movie_enlarge_row(source->red[first], source->red[second], part, COLOUR_WIDTH, NET_TIMES, band->red[row]);
-            movie_enlarge_row(source->blue[first], source->blue[second], part, COLOUR_WIDTH, NET_TIMES, band->blue[row]);
-        }
-        for (unsigned x = 0; x < MOVIE_WIDTH; x++) {
-            for (unsigned half = 0; half < 2; half++) {
-                band->blue[row][2 * x + half] += 255.0f * made[x * LAST_NUMBERS + 2 * half];
-                band->red[row][2 * x + half] += 255.0f * made[x * LAST_NUMBERS + 2 * half + 1];
-            }
-        }
-#ifdef FF6_MOVIE_GPU
-        if (graph != NULL) {
-            for (unsigned x = 0; x < 2 * MOVIE_WIDTH; x++) {
-                unsigned dot = (top + row / 2) * MOVIE_WIDTH + x / 2, quarter = row % 2 * 2 + x % 2;
-                float *blue = &band->blue[row][x], *red = &band->red[row][x];
+    enlarge_dots(row, 2, blue);
+    enlarge_dots(row, 3, red);
+    for (unsigned x = 0; x < MOVIE_NET_WIDTH / 2; x++) {
+        unsigned dot = row / 2 * MOVIE_WIDTH + x / 2, quarter = row % 2 * 2 + x % 2;
+        const float *made = settled[dot] + NET_TIMES * NET_TIMES + 2 * quarter;
 
-                *blue += stays[dot][quarter] * (255.0f * last_colour[dot][2 * quarter] - *blue);
-                *red += stays[dot][quarter] * (255.0f * last_colour[dot][2 * quarter + 1] - *red);
-            }
-        }
-#endif
+        blue[x] += 255.0f * made[0];
+        red[x] += 255.0f * made[1];
+        blue[x] += stays[dot][quarter] * (255.0f * last_colour[dot][2 * quarter] - blue[x]);
+        red[x] += stays[dot][quarter] * (255.0f * last_colour[dot][2 * quarter + 1] - red[x]);
+        drawn_colour[row][x][0] = blue[x] / 255.0f;
+        drawn_colour[row][x][1] = red[x] / 255.0f;
     }
 }
 
-/* A row of the large picture. `top` is the picture's row that is the band's first. */
-static void make_row(const Band *band, unsigned top, unsigned row)
+/* A row of the large picture. */
+static void make_row(unsigned row)
 {
     float bright[MOVIE_NET_WIDTH], red[MOVIE_NET_WIDTH], blue[MOVIE_NET_WIDTH];
-    const float *made = band->made[row / NET_TIMES - top] + row % NET_TIMES * NET_TIMES;
     unsigned first, second;
     float part = movie_between(row, 2, MOVIE_NET_HEIGHT / 2, &first, &second);
 
-    for (unsigned x = 0; x < MOVIE_WIDTH; x++) {
-        for (unsigned n = 0; n < NET_TIMES; n++) {
-            bright[x * NET_TIMES + n] = 255.0f * made[x * LAST_NUMBERS + n];
-        }
+    for (unsigned x = 0; x < MOVIE_NET_WIDTH; x++) {
+        const float *made = settled[row / NET_TIMES * MOVIE_WIDTH + x / NET_TIMES];
+
+        drawn_bright[row][x] = made[row % NET_TIMES * NET_TIMES + x % NET_TIMES];
+        bright[x] = 255.0f * drawn_bright[row][x];
     }
-#ifdef FF6_MOVIE_GPU
-    if (graph != NULL) {
-        for (unsigned x = 0; x < MOVIE_NET_WIDTH; x++) {
-            drawn_bright[row][x] = bright[x] / 255.0f;
-        }
-        if (row % 2 == 0) {
-            for (unsigned x = 0; x < MOVIE_NET_WIDTH / 2; x++) {
-                drawn_colour[row / 2][x][0] = band->blue[row / 2 - 2 * top][x] / 255.0f;
-                drawn_colour[row / 2][x][1] = band->red[row / 2 - 2 * top][x] / 255.0f;
-            }
-        }
-    }
-#endif
-    first -= 2 * top;
-    second -= 2 * top;
-    movie_enlarge_row(band->red[first], band->red[second], part, MOVIE_NET_WIDTH / 2, 2, red);
-    movie_enlarge_row(band->blue[first], band->blue[second], part, MOVIE_NET_WIDTH / 2, 2, blue);
+    movie_enlarge_row(wide_red[first], wide_red[second], part, MOVIE_NET_WIDTH / 2, 2, red);
+    movie_enlarge_row(wide_blue[first], wide_blue[second], part, MOVIE_NET_WIDTH / 2, 2, blue);
     movie_join_row(bright, red, blue, MOVIE_NET_WIDTH, texels + row * MOVIE_NET_WIDTH);
 }
 
-static void make_band(void *context, u32 number)
-{
-    static Band bands[BANDS];
-    unsigned from = number * BAND, top = number == 0 ? 0 : from - BEYOND;
-    unsigned rows = (number + 1 == BANDS ? PICTURE_HEIGHT : from + BAND + BEYOND) - top;
-
-    Band *band = &bands[number];
-    if (context) {
-        const float *output = context;
-        memcpy(band->made, output + top * MOVIE_WIDTH * LAST_NUMBERS, rows * sizeof band->made[0]);
-    } else {
-        put_in(source, dots_of(band->in, 0, FIRST_INPUTS), LINE, top, rows);
-        memset(band->in + (rows + 1) * LINE * FIRST_INPUTS, 0, LINE * FIRST_INPUTS * sizeof(float));
-        run_layers(band, rows);
-    }
-    make_colour(&bands[number], top, rows);
-    for (unsigned row = NET_TIMES * from; row < NET_TIMES * (from + BAND); row++) {
-        make_row(&bands[number], top, row);
-    }
-    atomic_fetch_sub(&bands_left, 1);
-}
-
-/* Adds of a table that part. */
-static void mix_table(unsigned table, float part)
-{
-    const s16 *weight = net_weights[table];
-    float *to = weights;
-
-    for (unsigned layer = 0; layer < NET_LAYERS; layer++) {
-        const float *step = net_steps[table] + layer * NUMBERS;
-        unsigned inputs = layer == 0 ? FIRST_INPUTS : NUMBERS, numbers = layer == LAST_LAYER ? LAST_NUMBERS : NUMBERS;
-
-        for (unsigned n = 0; n < 9 * inputs; n++) {
-            for (unsigned number = 0; number < numbers; number++) {
-                *to++ += part * step[number] * (float)*weight++;
-            }
-        }
-    }
-    for (unsigned n = 0; n < NET_SUMS; n++) {
-        added[n] += part * net_added[table][n];
-    }
-}
-
-/* The table of the frame's scene. Where the next scene does not begin with a cut, the two are mixed round there. */
-static void choose_table(Movie movie, u32 number)
-{
-    enum { SCENES = sizeof net_scenes / sizeof net_scenes[0] };
-    unsigned now = 0;
-    float part = 1.0f;
-
-    while (now + 1 < SCENES && (net_scenes[now + 1].movie < movie
-                                || (net_scenes[now + 1].movie == movie && net_scenes[now + 1].from <= number))) {
-        now++;
-    }
-    memset(weights, 0, sizeof weights);
-    memset(added, 0, sizeof added);
-    if (now + 1 < SCENES && net_scenes[now + 1].movie == movie && net_scenes[now + 1].turns
-            && net_scenes[now + 1].from - number <= TURNING / 2) {
-        part = 0.5f + (float)(net_scenes[now + 1].from - number) / (float)TURNING;
-        mix_table(net_scenes[now + 1].table, 1.0f - part);
-    } else if (net_scenes[now].turns && number - net_scenes[now].from < TURNING / 2) {
-        part = 0.5f + (float)(number - net_scenes[now].from) / (float)TURNING;
-        mix_table(net_scenes[now - 1].table, 1.0f - part);
-    }
-    mix_table(net_scenes[now].table, part);
-}
-
-#ifdef FF6_MOVIE_GPU
 /*
- * The wide nets see more than a frame. Beside its own numbers a dot gets those of the two frames before and the two
+ * The net sees more than a frame. Beside its own numbers a dot gets those of the two frames before and the two
  * after, each laid over this one along its motion (movie_motion.c), and the picture that was drawn last, laid over it in
  * the same way: sixteen of brightness and four times two of colour. So what the packing did to one frame alone is
  * outvoted, and an outline is drawn where it was drawn before.
@@ -327,16 +114,16 @@ static void choose_table(Movie movie, u32 number)
  * With the picture drawn last goes, for each quarter of a dot, how many frames it stands for. What is shown is the mean
  * of it and what the net draws, each for as many frames as it stands for, where the frames are so alike that it still
  * holds (likeness). So a drawing that stands becomes the mean of all its frames, and one that changes begins anew at
- * once. The nets were taught with this. Where neighbouring cells moved differently the picture drawn last is torn: the
+ * once. The net was taught with this. Where neighbouring cells moved differently the picture drawn last is torn: the
  * net still sees it, but it stands for nothing, because its steps would show along every outline there.
  */
 enum { AROUND = 2, WINDOW = 2 * AROUND + 1, NEIGHBOURS = 2 * AROUND, CELLS = MOVIE_WIDTH / MOVIE_CELL
        * ((PICTURE_HEIGHT + MOVIE_CELL - 1) / MOVIE_CELL) };
-enum { FRAMES_IN = WINDOW * MOVIE_DOT_PARTS, WIDE_INPUTS = FRAMES_IN + LAST_NUMBERS + 4 };
-_Static_assert((int)NEIGHBOURS == (int)MOVIE_DESKS && (int)WIDE_INPUTS == (int)MOVIE_GPU_INPUTS
-               && (int)LAST_NUMBERS == (int)MOVIE_GPU_OUTPUTS, "a desk for each neighbour, and the nets' numbers");
+enum { FRAMES_IN = WINDOW * MOVIE_DOT_PARTS, DOT_INPUTS = FRAMES_IN + LAST_NUMBERS + 4 };
+_Static_assert((int)NEIGHBOURS == (int)MOVIE_DESKS && (int)DOT_INPUTS == (int)MOVIE_GPU_INPUTS
+               && (int)LAST_NUMBERS == (int)MOVIE_GPU_OUTPUTS, "a desk for each neighbour, and the net's numbers");
 enum { MOST_FRAMES = 16 };              /* that the picture drawn last can stand for; tools/movies/net.py has it too */
-/* The neighbours in the order the nets were taught; the first is the frame that was drawn last. */
+/* The neighbours in the order the net was taught; the first is the frame that was drawn last. */
 static const int neighbours[NEIGHBOURS] = { -1, 1, -2, 2 };
 
 typedef struct Seen { Movie movie; u32 number; MovieParts parts; MovieDot dots[PICTURE_HEIGHT * MOVIE_WIDTH]; } Seen;
@@ -365,7 +152,7 @@ static Seen *seen_frame(Movie movie, u32 number)
     }
     movie_frame_unpack(data, size, pixels);
     movie_smooth(pixels + movie_picture_top(movie, number) * MOVIE_WIDTH, movie_frame_coarse(data, size), &frame->parts);
-    put_in(&frame->parts, frame->dots[0].part, MOVIE_WIDTH, 0, PICTURE_HEIGHT);
+    take_dots(&frame->parts, frame->dots);
     frame->movie = movie;
     frame->number = number;
     return frame;
@@ -488,7 +275,7 @@ static void carry_on(void)
         for (int x = 0; x < MOVIE_WIDTH; x++) {
             const MovieDot *dot = &middle->dots[y * MOVIE_WIDTH + x];
             MovieWay way = ways[y / MOVIE_CELL * (MOVIE_WIDTH / MOVIE_CELL) + x / MOVIE_CELL];
-            float *to = input + (y * MOVIE_WIDTH + x) * WIDE_INPUTS + FRAMES_IN;
+            float *to = input + (y * MOVIE_WIDTH + x) * DOT_INPUTS + FRAMES_IN;
 
             if (!goes_on || way.x == MOVIE_NOWHERE) {
                 for (int n = 0; n < NET_TIMES * NET_TIMES; n++) {
@@ -561,8 +348,8 @@ static void find_likeness(const float *output)
     static float frames[KINDS][PICTURE_HEIGHT * MOVIE_WIDTH], slip[KINDS][PICTURE_HEIGHT * MOVIE_WIDTH];
 
     for (unsigned dot = 0; dot < PICTURE_HEIGHT * MOVIE_WIDTH; dot++) {
-        const float *now = input + dot * WIDE_INPUTS + 1, *before = now + MOVIE_DOT_PARTS;
-        const float *last = input + dot * WIDE_INPUTS + FRAMES_IN, *made = output + dot * LAST_NUMBERS;
+        const float *now = input + dot * DOT_INPUTS + 1, *before = now + MOVIE_DOT_PARTS;
+        const float *last = input + dot * DOT_INPUTS + FRAMES_IN, *made = output + dot * LAST_NUMBERS;
         float bright = 0.0f, colour[2] = { 0.0f, 0.0f };
 
         for (unsigned n = 0; n < BRIGHT; n++) {
@@ -604,7 +391,7 @@ static void settle(const float *output)
 
     find_likeness(output);
     for (unsigned dot = 0; dot < PICTURE_HEIGHT * MOVIE_WIDTH; dot++) {
-        const float *made = output + dot * LAST_NUMBERS, *last = input + dot * WIDE_INPUTS + FRAMES_IN;
+        const float *made = output + dot * LAST_NUMBERS, *last = input + dot * DOT_INPUTS + FRAMES_IN;
         unsigned x = dot % MOVIE_WIDTH, y = dot / MOVIE_WIDTH;
 
         for (unsigned n = 0; n < 4; n++) {
@@ -630,19 +417,19 @@ static void lay_neighbour(unsigned n)
 
     if (around[n] == NULL) {
         for (unsigned dot = 0; dot < PICTURE_HEIGHT * MOVIE_WIDTH; dot++) {
-            memcpy(to + dot * WIDE_INPUTS, &middle->dots[dot], sizeof(MovieDot));
+            memcpy(to + dot * DOT_INPUTS, &middle->dots[dot], sizeof(MovieDot));
         }
         return;
     }
     movie_motion(n, middle->parts.bright[0], around[n]->parts.bright[0], MOVIE_WIDTH, PICTURE_HEIGHT, found);
-    movie_lay_over(middle->dots, around[n]->dots, found, MOVIE_WIDTH, PICTURE_HEIGHT, to, WIDE_INPUTS);
+    movie_lay_over(middle->dots, around[n]->dots, found, MOVIE_WIDTH, PICTURE_HEIGHT, to, DOT_INPUTS);
     if (n == 0) {
         memcpy(ways, found, sizeof ways);
     }
 }
 
 /* A job for each neighbour. The one that is done last goes on alone, with the net and the picture. */
-static void make_wide(void *context, u32 number)
+static void make_frame(void *context, u32 number)
 {
     const float *output;
 
@@ -652,64 +439,82 @@ static void make_wide(void *context, u32 number)
         return;
     }
     for (unsigned dot = 0; dot < PICTURE_HEIGHT * MOVIE_WIDTH; dot++) {
-        memcpy(input + dot * WIDE_INPUTS, &middle->dots[dot], sizeof(MovieDot));
+        memcpy(input + dot * DOT_INPUTS, &middle->dots[dot], sizeof(MovieDot));
     }
     carry_on();
     output = movie_gpu_run(graph);
     failed = output == NULL;
     if (failed) {
-        atomic_store(&bands_left, 0);
         return;
     }
     settle(output);
-    for (unsigned band = 0; band < BANDS; band++) {
-        make_band(settled, band);
+    for (unsigned row = 0; row < MOVIE_NET_HEIGHT / 2; row++) {
+        make_colour(row);
+    }
+    for (unsigned row = 0; row < MOVIE_NET_HEIGHT; row++) {
+        make_row(row);
     }
 }
 
-bool movie_net_select(unsigned width)
+void movie_net_close(void)
 {
     movie_net_end();
     movie_gpu_free(graph);
-    drawn_movie = MOVIE_NONE;
-    failed = false;
-    graph = width >= MOVIE_MEDIUM ? movie_gpu_new(MOVIE_WIDTH, PICTURE_HEIGHT, width, &input) : NULL;
-    return width < MOVIE_MEDIUM || graph != NULL;
+    graph = NULL;
 }
-#endif
 
-void movie_net_begin(const MovieParts *parts, Movie movie, u32 number)
+bool movie_net_open(void)
+{
+    if (graph == NULL) {
+        drawn_movie = MOVIE_NONE;
+        failed = false;
+        graph = movie_gpu_new(MOVIE_WIDTH, PICTURE_HEIGHT, &input);
+    }
+    return graph != NULL;
+}
+
+void movie_net_begin(Movie movie, u32 number)
 {
     movie_net_end();
-    source = parts;
-    atomic_store(&bands_left, BANDS);
-#ifdef FF6_MOVIE_GPU
-    if (graph) {
-        failed = !look_around(movie, number);
-        if (failed) {
-            atomic_store(&bands_left, 0);
-            return;
-        }
+    failed = graph == NULL || !look_around(movie, number);
+    if (!failed) {
         atomic_store(&neighbours_left, NEIGHBOURS);
-        in_work = nshvc_jobs_begin(make_wide, NULL, NEIGHBOURS);
-        return;
+        in_work = nshvc_jobs_begin(make_frame, NULL, NEIGHBOURS);
     }
-#endif
-    choose_table(movie, number);
-    in_work = nshvc_jobs_begin(make_band, NULL, BANDS);
 }
 
 const u32 *movie_net_end(void)
 {
     nshvc_jobs_wait(in_work);
     in_work.id = 0;
-#ifdef FF6_MOVIE_GPU
-    if (failed) return NULL;
-#endif
-    return texels;
+    return failed ? NULL : texels;
+}
+#else
+/* A build without a picture. */
+bool movie_net_open(void)
+{
+    return false;
 }
 
-bool movie_net_is_done(void)
+void movie_net_close(void)
 {
-    return atomic_load(&bands_left) == 0;
 }
+
+const MovieParts *movie_window_frame(Movie movie, u32 number)
+{
+    (void)movie;
+    (void)number;
+    return NULL;
+}
+
+void movie_net_begin(Movie movie, u32 number)
+{
+    (void)movie;
+    (void)number;
+}
+
+const u32 *movie_net_end(void)
+{
+    return NULL;
+}
+#endif
