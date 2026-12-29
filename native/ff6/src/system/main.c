@@ -16,6 +16,9 @@
 #include "system/system.h"
 #include "video/picture.h"
 #include "video/view.h"
+#ifdef FF6_SETUP
+#include "setup.h"
+#endif
 
 static const FrameWork *frame_work;
 STATE_LINK(frame_work);
@@ -147,6 +150,13 @@ int main(int argc, char **argv)
         .music = { .hz = SOUND_TICK_HZ, .tick = sound_tick, .queue_bytes = SOUND_QUEUE_BYTES,
                    .mix = mix }
     };
+#ifdef FF6_SETUP
+    int status;
+
+    if (!setup_start(argc, argv, &status)) {
+        return status;
+    }
+#endif
 
     return nshvc_run(&game, argc, argv);
 }

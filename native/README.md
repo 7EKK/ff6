@@ -80,9 +80,9 @@ drawn larger and cleaner for a modern screen as they play.
 
 ## Getting it
 
-No game data is included. [Final Fantasy VI Builder](../builder/README.md) makes
-the game from your own ROMs, on Mac, Windows or Linux, with nothing else to
-install. To build it from source, see
+No game data is included. [The finished game](https://github.com/jeff-strutb/ff6/releases)
+for each system asks for your own copies of the game once, on its first launch
+([release/README.md](../release/README.md)). To build it from source, see
 [the main README](../README.md#building-it-from-source).
 
 The game is new, and much of it has not been played through yet:

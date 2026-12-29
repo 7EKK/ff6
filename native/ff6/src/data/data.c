@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "data/data.h"
-#include "nshvc/nshvc.h"
+#include "data/own_files.h"
 #include "system/print.h"
 
 enum { NAME_BYTES = 40, FORMAT = 2 };
@@ -27,17 +27,22 @@ static u32 language;                   /* FOR_ENGLISH or FOR_JAPANESE: whose sec
 
 static _Noreturn void give_up(const char *what, const char *name)
 {
-    fprintf(stderr, "game.dat: %s%s%s\nMake it from your own cartridges with tools/convert.py.\n", what,
-            name[0] ? ": " : "", name);
+#ifdef FF6_SETUP
+    static const char advice[] = "Delete the data folder and start the game again: it asks for your own files.";
+#else
+    static const char advice[] = "Make it from your own cartridges with tools/convert.py.";
+#endif
+
+    fprintf(stderr, "game.dat: %s%s%s\n%s\n", what, name[0] ? ": " : "", name, advice);
     exit(1);
 }
 
 static void read_file(void)
 {
-    nshvc_asset asset = nshvc_asset_open("game.dat");
+    OwnFile *from = own_file_open("game.dat");
     FileHeader first;
 
-    if (nshvc_asset_read(asset, &first, sizeof first) != sizeof first || memcmp(first.magic, "FF6DATA", 8) != 0) {
+    if (from == NULL || own_file_read(from, &first, sizeof first) != sizeof first || memcmp(first.magic, "FF6DATA", 8) != 0) {
         give_up("missing, or not this game's", "");
     }
     if (first.format != FORMAT) {
@@ -49,10 +54,10 @@ static void read_file(void)
     }
     file_bytes = first.bytes;
     memcpy(file, &first, sizeof first);
-    if (nshvc_asset_read(asset, file + sizeof first, file_bytes - (u32)sizeof first) != file_bytes - sizeof first) {
+    if (own_file_read(from, file + sizeof first, file_bytes - sizeof first) != file_bytes - sizeof first) {
         give_up("cut short", "");
     }
-    nshvc_asset_close(asset);
+    own_file_close(from);
     header = (const FileHeader *)file;
     sections = (const SectionHeader *)(file + sizeof *header);
 }

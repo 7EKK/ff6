@@ -18,6 +18,7 @@ typedef enum PauseItem {
     ITEM_WINDOW,                        /* full screen, or a window */
     ITEM_LANGUAGE,                      /* English or Japanese */
     ITEM_MOVIES,                        /* whether the movies play, and how they are drawn (movie/movie.h) */
+    ITEM_FILES,                         /* files that the game has not been given (data/own_files.h) */
     ITEM_TITLE, ITEM_QUIT,
     ITEM_YES, ITEM_NO,                  /* the answers on the quick save's page */
     ITEMS, ITEM_NONE = ITEMS
@@ -36,7 +37,8 @@ typedef enum PausePage {
 typedef enum PauseWord {
     SAYS_NOTHING, SAYS_NO_QUICK_SAVE,
     SAYS_OTHER_VERSION,                 /* another build made the quick save, where only that one can go on */
-    SAYS_NOT_WRITTEN, SAYS_NOT_LOADED
+    SAYS_NOT_WRITTEN, SAYS_NOT_LOADED,
+    SAYS_NEXT_START                     /* the files are asked for then */
 } PauseWord;
 
 /* What the screen shows. */

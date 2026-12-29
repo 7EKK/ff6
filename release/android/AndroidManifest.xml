@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.strutb.finalfantasyiii">
+  <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400000" android:required="true"/>
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+  <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
+  <application android:label="FF VI" android:icon="@mipmap/icon" android:hasCode="true" android:extractNativeLibs="true"
+      android:appCategory="game" android:allowBackup="true" android:isGame="true"
+      android:theme="@style/Game">
+    <activity android:name="com.strutb.ff6.LaunchActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <!-- the first launch's screens, in a process of its own: the game then starts in a fresh one -->
+    <activity android:name="com.strutb.ff6.SetupActivity" android:exported="false" android:process=":setup"
+        android:theme="@android:style/Theme.Material.NoActionBar" android:screenOrientation="fullUser"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale|layoutDirection|locale"/>
+    <activity android:name="com.strutb.ff6.GameActivity" android:exported="false" android:launchMode="singleTask"
+        android:screenOrientation="userLandscape" android:resizeableActivity="true" android:windowSoftInputMode="adjustNothing"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen|fontScale|layoutDirection|locale">
+      <meta-data android:name="android.app.lib_name" android:value="ff6"/>
+    </activity>
+  </application>
+</manifest>

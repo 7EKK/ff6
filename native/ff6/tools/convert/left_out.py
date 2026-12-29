@@ -2,7 +2,7 @@
 
 The party dashes on a map while a button is held (src/field/party_walk_level.c), so the relic for it is nowhere to be
 had: not in a shop, a chest or anybody's first gear, and no message speaks of it. Its record stays, as items go by
-number, but nothing gives one. The builder's converter does the same (builder/src/core/convert/parts.h).
+number, but nothing gives one. The setup's converter does the same (setup/convert/parts.h).
 """
 SPRINT_SHOES = 0xE6
 NOTHING = 0xFF

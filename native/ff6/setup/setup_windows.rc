@@ -1,0 +1,30 @@
+/* setup_windows.rc: a release's manifest and version (its icon is the engine's, 1). version.h is written by CMakeLists.txt. */
+#include <windows.h>
+#include "version.h"
+
+1 RT_MANIFEST "setup_windows.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     FF6_VERSION_MAJOR, FF6_VERSION_MINOR, 0, 0
+PRODUCTVERSION  FF6_VERSION_MAJOR, FF6_VERSION_MINOR, 0, 0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Strut B, LLC"
+      VALUE "FileDescription", "Final Fantasy VI"
+      VALUE "ProductName", "Final Fantasy VI"
+      VALUE "FileVersion", FF6_VERSION
+      VALUE "ProductVersion", FF6_VERSION
+      VALUE "InternalName", "ff6"
+      VALUE "OriginalFilename", "ff6.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

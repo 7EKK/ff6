@@ -172,10 +172,12 @@ wanted (section 10), and nativeshvc beside this repository:
 
 On a Mac the game is `native/ff6/build/ff6.app`.
 
-`-DFF6_DATA=OFF` builds the game without its data. The builder ([builder/](../../../builder/README.md)) carries it so, for all five
-systems, Linux and Android on both x86-64 and ARM, and adds the data on the player's own computer from their two ROMs, with `convert.py` written again in C
-(`builder/src/core/convert/`). A change to what `convert.py` makes is made there too, and the new MD5 goes into
-`builder/src/core/build.c`: `builder/build.sh` stops when the two differ. There are two MD5s, without the bonus content and with it.
+`-DFF6_DATA=OFF` builds the game without its data, as the downloads are ([release/](../../../release/README.md)), for all five
+systems, Linux and Android on both x86-64 and ARM. On its first launch such a game asks for the player's own copies and makes the
+data of them in its own process (`native/ff6/setup/`, explained in `setup.h`), with `convert.py` written again in C
+(`setup/convert/`). A change to what `convert.py` makes is made there too: `release/data.sh` stops when the two differ, without the
+bonus content or with it. As long as a file that adds something was not given, the pause screen has Add Files, which has it asked
+for at the next start.
 
 ## 8. Controls and the pause screen
 
@@ -343,7 +345,7 @@ What else is different between the versions goes with the language: the layout o
 button layout, which only the Japanese Config has. The title does not: it is the Japanese version's, *Final Fantasy VI*, in both.
 
 Nor does the art that was censored for America: it is the Japanese version's in both (`SHARED_JAPANESE` in `pack.py` and in the
-builder's `convert.c`). Of all the art the two cartridges have, only this differs beside letters and words:
+setup's `convert.c`). Of all the art the two cartridges have, only this differs beside letters and words:
 
 | Art | In America |
 | --- | --- |
@@ -430,8 +432,8 @@ other. It is there with the bonus content and without (`menu/the_end_screen.c`,
 The PlayStation version of 1999 added two movies, and they are shown here where it shows them. They are taken from the player's own
 disc, *Final Fantasy Anthology - Final Fantasy VI (USA) (Rev 1)*, when its `.bin` is in `references/` or in a folder there
 (`tools/convert/movies.py`): `assets/opening.str` and `assets/ending.str`, 69 and 75 MB, sector for sector as on the disc.
-Without them nothing is shown and nothing else changes. They are not in `game.dat`. The builder takes them
-from the disc as well (`builder/src/core/movies.c`), when it lies in the folder of the American ROM or in a folder there.
+Without them nothing is shown and nothing else changes. They are not in `game.dat`. The first launch of a
+download takes them from the disc as well (`setup/convert/movies.c`), when the player chooses it there.
 
 | Movie | When | What ends it |
 | --- | --- | --- |
@@ -466,7 +468,7 @@ from the disc as well (`builder/src/core/movies.c`), when it lies in the folder 
   the count begins again and nothing trails. It runs through Metal Performance Shaders Graph on Apple's systems and
   `compute/movie.hlsl` on Vulkan and Direct3D, and its numbers (`models/restored.bin`) are in the program.
 - **What it has learnt.** It began as Chrono Trigger's, which had learnt drawn cartoons, and was taught on for films
-  made on a computer. The kit is `tools/movies/`, and it was used once, beforehand: neither the builder nor the game does any of it.
+  made on a computer. The kit is `tools/movies/`, and it was used once, beforehand: the game does none of it.
   `stills.py` makes 737 clean pictures of the two movies: about five neighbouring frames averaged along their motion, drawn four times
   as large from four sides by Real-ESRGAN's realesr-general-x4v3, with the disc's own tones kept. `lessons.c` makes
   little films of eight frames from them, whose true large pictures are therefore known, and packs them as the disc does. They have what these

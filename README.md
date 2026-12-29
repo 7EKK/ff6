@@ -162,9 +162,8 @@ last is 21:9:
   below it.
 - **Names typed on a keyboard**, on a computer, a phone or a tablet, beside the
   game's own table of letters. A phone's own keyboard comes with the button Type.
-- **A builder.** An app for macOS, Windows and Linux that makes the game from
-  your own ROMs, with no developer tools
-  ([below](#final-fantasy-vi-builder)).
+- **Finished downloads** for each of them. They ask for your own copies of the game
+  once, on the first launch ([below](#the-downloads)).
 
 ### Not done
 
@@ -201,11 +200,6 @@ last is 21:9:
   phone's own keyboard and a real controller have not been tried.
 - **Turning a phone or a tablet** has been compiled but not yet run, on a device or a
   simulator.
-- **The builder** has made each of its builds on macOS, on Windows 11 and on
-  Ubuntu for x86-64. Of those builds, the Android one for ARM has been started in
-  an emulator, and the Linux one for x86-64 and the Windows one on such a PC. The
-  Linux builder for ARM, and the builds for Linux on ARM and Android on x86-64,
-  have not been run, and the iPhone build has not been installed.
 - **Run-ahead on Windows:** there is none, so the game there answers buttons as
   late as the original.
 - **The quick save** has been tried on macOS in the US version: made on the
@@ -218,23 +212,28 @@ last is 21:9:
   for a battle's messages or a menu's notice.
 - **Enhancements:** no frame rate above 60.
 
-### Final Fantasy VI Builder
+### The downloads
 
-[`builder/`](builder/README.md) is an app that builds the native game from your
-own copies of its two cartridges, the American one for English and the Japanese
-one for Japanese, with nothing else to install. It checks your ROMs by their
-MD5s, converts the data in them and puts that into the game it carries, which
-has none of it. With the two ROMs of Final Fantasy VI Advance in the folder of
-the American ROM the bonus content goes in as well, and with the disc of the
-PlayStation version there its two movies.
+The [Releases page](https://github.com/jeff-strutb/ff6/releases) has the finished
+game for the Mac, Windows, Linux on x86-64 and ARM, Android on ARM and x86-64,
+and the iPhone and iPad. None of them holds data of the game. On its first launch
+it asks for your own copies of the two cartridges, the American one for English
+and the Japanese one for Japanese, checks them by their MD5s, makes its data from
+them and plays. With the two ROMs of Final Fantasy VI Advance it adds the bonus
+content, and with the disc of the PlayStation version its two movies; those can be
+added later too, with Add Files on the pause screen. After that none of the files
+is needed any more, and an update does not ask for them again.
 
-| The builder on | builds for |
+| The game on | keeps saves and data in |
 |---|---|
-| macOS | the Mac, iPhone and iPad, Android on ARM or x86-64 |
-| Windows | Windows, Android on ARM or x86-64 |
-| Linux, x86-64 or ARM | Linux on either processor (the Steam Deck too), Android on ARM or x86-64 |
+| Windows, Linux | `saves` and `data`, beside the program |
+| Mac | the same two in `Final Fantasy VI Data`, beside the app |
+| Android, iPhone, iPad | the app's own storage |
 
-`builder/build.sh` makes the four downloads on a Mac.
+**Deleting the game's folder, or the app on a phone, deletes them.** The saves of
+earlier versions are copied over on the first start.
+
+[`release/build.sh`](release/README.md) makes all the downloads on a Mac.
 
 ### Building it from source
 
@@ -395,8 +394,8 @@ Query the tree; do not trust a number in this file.
   driver: its memory, its commands and how its C is proven.
 - [docs/ff6/native/PLAN.md](docs/ff6/native/PLAN.md): the native game: its
   design, the standard for its code and how to build it.
-- [builder/README.md](builder/README.md): the builder: how it makes a game from
-  a ROM, and how it is built itself.
+- [release/README.md](release/README.md): the downloads: what they ask for, where
+  they keep saves and data, and how they are built.
 - [docs/ff6/native/WIDE_VIEW.md](docs/ff6/native/WIDE_VIEW.md): what a window
   of another shape than 4:3 shows in each part of the game.
 - [docs/ff6/native/ORIGINAL_BUGS.md](docs/ff6/native/ORIGINAL_BUGS.md): the
@@ -488,6 +487,7 @@ provenance check.
     asm/ff6/                the ASM decompilation, byte exact, same areas
     config/ff6/             names of RAM and ROM tables, jump tables, entries, places that are not code
     native/ff6/             the native game on nativeshvc, same areas, and the converters for its data
+    release/                the scripts that build, check and publish the downloads
     tools/ff6/              ROM reader, code map, version match, generators, build, checks, progress
     tools/common/           the commit checks
     .githooks/              the hooks that run them

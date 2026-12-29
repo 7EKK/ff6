@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "cutscene/cutscene.h"
+#include "data/own_files.h"
 #include "input/pads.h"
 #include "movie/movie.h"
 #include "pause/pause_art.h"
@@ -53,6 +54,7 @@ static const ItemWords item_words[ITEMS] = {
     [ITEM_WINDOW] = { { "Screen", "がめん" }, { "Screen", "がめん" } },
     [ITEM_LANGUAGE] = { { "Language", "ことば" }, { "Language", "ことば" } },
     [ITEM_MOVIES] = { { "Cinematics", "ムービー" }, { "Cinematics", "ムービー" } },
+    [ITEM_FILES] = { { "Add Files", "ついか" }, { "Movies, or bonus content", "ムービーなどをくわえます" } },
     [ITEM_TITLE] = { { "To Title", "タイトルへ" }, { "Unsaved progress is lost", "セーブしていないデータがきえます" } },
     [ITEM_QUIT] = { { "Quit Game", "ゲームをやめる" }, { "Unsaved progress is lost", "セーブしていないデータがきえます" } }
 };
@@ -60,7 +62,8 @@ static const Words words[] = {
     [SAYS_NO_QUICK_SAVE] = { "No quick save yet", "クイックセーブがありません" },
     [SAYS_OTHER_VERSION] = { "Saved by another version", "べつのバージョンのセーブです" },
     [SAYS_NOT_WRITTEN] = { "Could not save", "セーブできませんでした" },
-    [SAYS_NOT_LOADED] = { "Could not load", "ロードできませんでした" }
+    [SAYS_NOT_LOADED] = { "Could not load", "ロードできませんでした" },
+    [SAYS_NEXT_START] = { "Asked at the next start", "つぎにはじめるときにききます" }
 };
 static const Words text_press = { "Press a key or button", "キーかボタンをおしてください" };
 static const Words text_press_button = { "Press a button", "ボタンをおしてください" };
@@ -98,16 +101,18 @@ static const MenuBox list_box = { 1, 0, 11, 21 }, rows_box = { 14, 0, 15, 21 }, 
 /* In dots. The hand hangs over the window's edge, as in the game's own menus. */
 enum {
     HAND_WIDE = 2 * LETTER_DOTS, FIRST_Y = UPPER_DOWN + 12,
-    LIST_X = 24, LIST_DOWN = 15, LIST_WIDE = 10 * LETTER_DOTS,
-    GROUP_APART = 15,                   /* more between the game's items, the settings and the two that leave */
+    LIST_X = 24, LIST_DOWN = 15, LIST_WIDE = 10 * LETTER_DOTS, LIST_LAST_Y = FIRST_Y + 156,
+    GROUP_APART = 15,                   /* more between the game's items, the settings and the two that leave, if there is
+                                           the room */
     ROWS_X = 120, ROW_DOWN = 11, KEY_X = 184, KEY_LETTERS = 7, ROW_WIDE = KEY_X + KEY_LETTERS * LETTER_DOTS - ROWS_X,
     ACTIONS_Y = FIRST_Y + 15, DEFAULTS_Y = FIRST_Y + 150,       /* a little apart from the player and the defaults */
     FOOT_X = 24, FOOT_Y = FOOT_DOWN + 12
 };
 
-/* Without the controls: one list in the middle, each item three tiles high, as a finger needs. */
+/* Without the controls: one list in the middle, each item three tiles high, as a finger needs, or a little less where
+   there are many. */
 enum {
-    SHORT_ROWS = 3, SHORT_DOWN = SHORT_ROWS * LETTER_DOTS, SHORT_BOX_X = 5, SHORT_COLUMNS = 20, SHORT_X = 72,
+    SHORT_DOWN = 3 * LETTER_DOTS, SHORT_DOWN_MANY = 20, SHORT_MANY = 8, SHORT_BOX_X = 5, SHORT_COLUMNS = 20, SHORT_X = 72,
     SHORT_WIDE = 17 * LETTER_DOTS, SHORT_MIDDLE = (UPPER_DOWN + FOOT_DOWN) / 2
 };
 
@@ -136,6 +141,9 @@ bool panel_offers(PausePage page, PauseItem item)
     if (item == ITEM_MOVIES) {
         return movie_quality_offered();
     }
+    if (item == ITEM_FILES) {
+        return own_files_can_be_added();
+    }
     return item != ITEM_TITLE || !cutscene_title_shows;
 }
 
@@ -150,10 +158,22 @@ static int line_of(unsigned item)
     return line;
 }
 
+static int group_apart(void)
+{
+    int room = (LIST_LAST_Y - FIRST_Y - line_of(ITEM_QUIT) * LIST_DOWN) / 2;
+
+    return room < GROUP_APART ? room : GROUP_APART;
+}
+
+static int short_down(void)
+{
+    return line_of(ITEM_QUIT + 1) < SHORT_MANY ? SHORT_DOWN : SHORT_DOWN_MANY;
+}
+
 /* The short list's window, and how far down it is. */
 static MenuBox short_box(int *down)
 {
-    int rows = line_of(ITEM_QUIT + 1) * SHORT_ROWS;
+    int rows = (line_of(ITEM_QUIT + 1) * short_down() + LETTER_DOTS - 1) / LETTER_DOTS;
 
     *down = SHORT_MIDDLE - (rows + 2) * LETTER_DOTS / 2;
     return (MenuBox){ SHORT_BOX_X, 0, SHORT_COLUMNS, (u8)rows };
@@ -181,10 +201,10 @@ static Place item_place(PauseItem item)
     if (!any_controls()) {
         (void)short_box(&down);
         return (Place){
-            SHORT_X, down + 2 * LETTER_DOTS + line_of(item) * SHORT_DOWN, SHORT_WIDE, LETTER_DOTS, SHORT_DOWN
+            SHORT_X, down + 2 * LETTER_DOTS + line_of(item) * short_down(), SHORT_WIDE, LETTER_DOTS, short_down()
         };
     }
-    return (Place){ LIST_X, FIRST_Y + line_of(item) * LIST_DOWN + groups * GROUP_APART, LIST_WIDE, ABOVE, LIST_DOWN };
+    return (Place){ LIST_X, FIRST_Y + line_of(item) * LIST_DOWN + groups * group_apart(), LIST_WIDE, ABOVE, LIST_DOWN };
 }
 
 /* ---- going from one to the next ---- */
