@@ -450,6 +450,7 @@ _Static_assert(sizeof(MenuBox) == 4, "MenuBox");
 /* Whose design a window has: the player's, or a saved game's on the screens that show them. */
 typedef enum MenuFrameLook { FRAME_OWN, FRAME_SAVED_1, FRAME_SAVED_2, FRAME_SAVED_3 } MenuFrameLook;
 void MenuFrameTiles(MenuFrameLook look);        /* for the windows drawn from now on */
+u16 menu_joined_tiles(MenuFrameLook look);      /* where in menu_windows its corners over another window are */
 void MenuWindow(const MenuBox *box);            /* MenuWindowHere too */
 
 /* Emptying a layer's map: which of its four screens. Cells of tile 0. */
@@ -522,7 +523,8 @@ enum {
     WINDOWS_ARENA = 0x080, WINDOWS_ARENA_MORE = 0x100,
     WINDOWS_OWN = 0x180, WINDOWS_SAVED_1 = 0x1A0, WINDOWS_SAVED_2 = 0x1C0, WINDOWS_SAVED_3 = 0x1E0, /* 28 tiles each */
     WINDOWS_ARENA_BESIDE = 0x200,       /* the arena past its picture: 176 tiles beside, 384 above (arena_sides.h) */
-    WINDOWS_TILES = 0x430
+    WINDOWS_JOINED = 0x430,             /* the player's design's and the saved games' three: 112 each */
+    WINDOWS_TILES = 0x5F0
 };
 /* places in menu_letters_3 */
 enum {

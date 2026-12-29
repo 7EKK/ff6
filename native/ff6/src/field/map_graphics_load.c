@@ -1,9 +1,10 @@
 /* map_graphics_load.c: loading a map's colours and tiles, as its properties name them. */
 #include <string.h>
 
+#include "data/field_frame_tables.h"
 #include "field/field_map.h"
 
-TileSet field_map_tiles = TILES(16, MAP_TILES);
+TileSet field_map_tiles = FRAME_TILES(16, MAP_TILES, { WINDOW_TILES_FIRST, WINDOW_ART_TILES });
 TileSet field_layer3_tiles = TILES(4, FIELD_LAYER3_TILES);
 u16 field_colours[256];
 

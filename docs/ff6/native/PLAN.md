@@ -105,6 +105,13 @@ window's size (`src/video/shades.c`). Painted art, as clouds and hills, stays as
   the lines that show one have a draw list in the layer's place, with the rest of the row over it. A map says in `scenery` which of
   its palettes may have them; a map of windows alone has none.
 
+**The windows' corners.** Where a window's border is rounded, what is outside it is see-through. `data/window_art.c` cuts the
+corners of the designs as they are read, so all windows have them, the pause screen's and the touch controls' too. The lines of
+a dialogue or of the battle's windows show the window's cells alone in the middle, so `video/window_corners.c` finds the corners
+once a picture, and there the line has what it has at its sides. It looks for them in the tiles that a set names as `frames`
+(`FRAME_TILES`): art of another window must be named there. A window over another on the same layer has joined tiles at its
+corners, with the lower one's dots in them (`window_corner_over`).
+
 **Width and height.** The game's screen is columns 0 to 255 and lines 0 to 223 in the middle of the picture; a wide window has more
 beside it, one narrower than 4:3 more above and below, down to 8:7. What each part shows there is in [WIDE_VIEW.md](WIDE_VIEW.md).
 

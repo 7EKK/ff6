@@ -3,6 +3,7 @@
 
 #include "data/data.h"
 #include "data/menu_core_tables.h"
+#include "data/window_art.h"
 #include "menu/menu_core.h"
 
 void menu_texts_bind(MenuTexts *texts, const char *name, u32 count)
@@ -102,9 +103,25 @@ static Cell frame_cell(unsigned use)
     };
 }
 
+u16 menu_joined_tiles(MenuFrameLook look)
+{
+    return (u16)(WINDOWS_JOINED + (unsigned)look * WINDOW_JOINED_TILES);
+}
+
+/* A corner over a window of the same look shows that one where it is see-through. */
 static void put_frame_tile(unsigned x, unsigned y, unsigned use)
 {
-    map_put(&menu_maps[LAYER_2], x, y, frame_cell(use));
+    Cell cell = frame_cell(use);
+
+    if (use >= FRAME_CORNERS_ABOVE) {
+        const Cell *under = map_at(&menu_maps[LAYER_2], x, y);
+        u16 first = (u16)(cell.tile - menu_frame_tiles[use]);
+
+        cell.tile = window_corner_over((WindowCorner)(use - FRAME_CORNERS_ABOVE),
+                                       under->palette == cell.palette ? under->tile : 0, first,
+                                       menu_joined_tiles(frame_look));
+    }
+    map_put(&menu_maps[LAYER_2], x, y, cell);
 }
 
 /* The pattern stands as inside a window that begins at the menu's first column and row. */

@@ -25,4 +25,8 @@ s32 line_present_value(nshvc_line_field field);         /* the picture's own, th
 /* What a field is on every line of the picture as it is drawn, in the screen's middle and beside it: LINES_KEPT of each */
 void picture_lines_seen(nshvc_line_field field, s32 *middle, s32 *sides);
 
+/* The changes of one of the engine's fields inside a line, from what it has at the sides to the middle's and back.
+   Where a window's corners are open the line has what its sides have (window_corners.h). */
+void picture_middle_draw(int line, unsigned field, s32 middle, s32 sides);
+
 #endif

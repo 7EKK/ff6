@@ -104,24 +104,20 @@ static void MenuCommandChoicePatch(void)
  * @routine C3:5DC1 MenuCommandChoiceDraw
  * WHAT IT DOES: Builds and draws the list of commands that Gogo may take: every command of every character the player
  * has met, once each, if it is one that can be lent, and in front of them an empty line for none.
- * HOW: It stands beside the screen until it slides in. Its window, and the one that shows its left edge on the screen,
- * are as high as the list, three tiles to two names.
+ * HOW: It stands beside the screen until it slides in. Its window is as high as the list, three tiles to two names. The
+ * original draws it in two parts, as its map is two screens beside each other: the left edge at the end of the first,
+ * the rest in the second. Here it is one window from that edge on, with the second part's width.
  */
 void MenuCommandChoiceDraw(void)
 {
-    enum { WINDOWS = 2 };
     const int COLUMN = VER(32, 33);
     const int ROW = VER(2, 1);
-    u8 height;
+    MenuBox box = menu_gear_boxes[GEAR_BOXES_COMMANDS];
 
     list_commands_offered();
-    height = (u8)((commands_offered_count * 3 / 2 * 2 + 2) / 2);
-    for (unsigned n = 0; n < WINDOWS; n++) {
-        MenuBox box = menu_gear_boxes[GEAR_BOXES_COMMANDS + n];
-
-        box.height = height;
-        MenuWindow(&box);
-    }
+    box.width = menu_gear_boxes[GEAR_BOXES_COMMANDS + 1].width;
+    box.height = (u8)((commands_offered_count * 3 / 2 * 2 + 2) / 2);
+    MenuWindow(&box);
     for (unsigned n = 0; n < commands_offered_count; n++) {
         MenuCommandNameAt(MENU_PLACE(LAYER_3, COLUMN, (u8)(ROW + 2 * n)), commands_offered[n]);
     }

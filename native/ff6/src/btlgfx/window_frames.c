@@ -2,6 +2,7 @@
    lines' scroll finds them. */
 #include "btlgfx/btlgfx_party.h"
 #include "btlgfx/btlgfx_windows.h"
+#include "data/window_art.h"
 
 /* Where a frame is drawn: in the map at hand, for a message in that of layer 1's picture. */
 typedef struct FrameForm { u8 width, height, column, row; } FrameForm;
@@ -60,14 +61,26 @@ static void BattleGfxClearFrameMap(void)
  * @routine C1:53A4 BattleGfxDrawFrameWith
  * WHAT IT DOES: Draws a window frame of any size, its ground with it.
  * HOW: Rows first, each of four tiles that repeat: the top edge, the ground in four rows by turns, the bottom edge. The
- * two sides then go over them, two tiles by turns, and the four corners last.
+ * two sides then go over them, two tiles by turns, and the four corners last. The command window lies over the two
+ * main ones and shows them at its corners. The others take the place of what was drawn before them.
  */
 static void BattleGfxDrawFrameWith(u8 kind, Cell look, Cell (*map)[FRAME_MAP_COLUMNS])
 {
+    static const u8 corner_tiles[WINDOW_CORNERS] = {
+        CORNER_TOP_LEFT, CORNER_TOP_RIGHT, CORNER_BOTTOM_LEFT, CORNER_BOTTOM_RIGHT
+    };
+    bool over = kind == FRAME_COMMANDS || kind == FRAME_COMMANDS_SHORT || kind == FRAME_COMMANDS_CONTROL;
     const FrameForm frame = frame_form(kind), *form = &frame;
     u8 bottom = (u8)(form->row + form->height - 1);
     u8 right = (u8)(form->column + form->width - 1);
+    Cell *corners[WINDOW_CORNERS] = {
+        &map[form->row][form->column], &map[form->row][right], &map[bottom][form->column], &map[bottom][right]
+    };
+    u16 under[WINDOW_CORNERS];
 
+    for (unsigned i = 0; i < WINDOW_CORNERS; i++) {
+        under[i] = corners[i]->tile;
+    }
     BattleGfxFrameFillRow(&map[form->row][form->column], form->width, top_tiles, look);
     for (unsigned i = 0; i + 2 < form->height; i++) {
         BattleGfxFrameFillRow(&map[form->row + 1 + i][form->column], form->width, ground_tiles[i % 4], look);
@@ -77,10 +90,12 @@ static void BattleGfxDrawFrameWith(u8 kind, Cell look, Cell (*map)[FRAME_MAP_COL
     BattleGfxFrameDrawSide(&map[form->row][form->column], form->height, left_tiles, look);
     BattleGfxFrameDrawSide(&map[form->row][right], form->height, right_tiles, look);
 
-    BattleGfxFramePutTile(&map[form->row][form->column], CORNER_TOP_LEFT, look);
-    BattleGfxFramePutTile(&map[form->row][right], CORNER_TOP_RIGHT, look);
-    BattleGfxFramePutTile(&map[bottom][form->column], CORNER_BOTTOM_LEFT, look);
-    BattleGfxFramePutTile(&map[bottom][right], CORNER_BOTTOM_RIGHT, look);
+    for (unsigned i = 0; i < WINDOW_CORNERS; i++) {
+        BattleGfxFramePutTile(corners[i], corner_tiles[i], look);
+        if (over) {
+            corners[i]->tile = window_corner_over((WindowCorner)i, under[i], TILES_WINDOW_LOOK, TILES_WINDOW_JOINED);
+        }
+    }
 }
 
 /*

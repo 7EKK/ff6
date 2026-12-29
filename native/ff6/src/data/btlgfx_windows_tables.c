@@ -1,5 +1,6 @@
 /* btlgfx_windows_tables.c: the sections of btlgfx_windows_tables.h. */
 #include "data/btlgfx_windows_tables.h"
+#include "data/window_art.h"
 
 const u8 (*lore_names)[10];
 const u8 (*magitek_names)[10];
@@ -25,6 +26,7 @@ void data_bind_btlgfx_windows(void)
     scene_texts = data_blocks("scene_texts", MESSAGES);
     DATA_BIND(message_frames, "message_frames", 8);
     DATA_BIND(window_look_tiles, "window_look_tiles", WINDOW_LOOKS);
+    window_look_tiles = window_art_cut(window_look_tiles);
     DATA_BIND(window_sign_tiles, "window_sign_tiles", WINDOW_SIGN_TILES);
     DATA_BIND(window_letter_tiles, "window_letter_tiles", WINDOW_LETTERS);
     DATA_BIND(letter_colours, "letter_colours", 16);

@@ -10,6 +10,7 @@
 #include "video/picture.h"
 #include "video/picture_lines.h"
 #include "video/shades.h"
+#include "video/window_corners.h"
 
 /* ---- maps made for the drawing ---- */
 
@@ -299,6 +300,25 @@ static void draw_rows(nshvc_line_field field, const s32 *values)
     nshvc_lines(0, count, field, rows);
 }
 
+void picture_middle_draw(int line, unsigned field, s32 middle, s32 sides)
+{
+    const LineOpenings *corners = window_corners_on(line);
+    u32 row = (u32)(line + picture_rows_above());
+    int column = MIDDLE_LEFT;
+
+    for (unsigned i = 0; i < corners->count; i++) {
+        if (corners->at[i].from > column) {
+            nshvc_line_from(row, column, (nshvc_line_field)field, middle);
+            nshvc_line_from(row, corners->at[i].from, (nshvc_line_field)field, sides);
+        }
+        column = corners->at[i].end;
+    }
+    if (column <= MIDDLE_RIGHT) {
+        nshvc_line_from(row, column, (nshvc_line_field)field, middle);
+        nshvc_line_from(row, MIDDLE_RIGHT + 1, (nshvc_line_field)field, sides);
+    }
+}
+
 /* Where a line's sides are another thing than its middle, the changes inside it. */
 static void draw_middle(nshvc_line_field field, const s32 *middle, const s32 *sides)
 {
@@ -306,10 +326,7 @@ static void draw_middle(nshvc_line_field field, const s32 *middle, const s32 *si
 
     for (int line = -picture_rows_above(); line < SCREEN_LINES + picture_rows_below(); line++) {
         if (middle[line] != sides[line]) {
-            u32 row = (u32)(line + picture_rows_above());
-
-            nshvc_line_from(row, MIDDLE_LEFT, field, middle[line] + more);
-            nshvc_line_from(row, MIDDLE_RIGHT + 1, field, sides[line] + more);
+            picture_middle_draw(line, field, middle[line] + more, sides[line] + more);
         }
     }
 }
@@ -513,6 +530,7 @@ void picture_draw(void)
 
     nshvc_screen_set(&screen);
     nshvc_palette_write(0, 256, picture.colours);
+    window_corners_find();
     draw_layers();
     draw_sprites();
     draw_windows_and_math();

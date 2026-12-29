@@ -6,7 +6,7 @@
 /*
  * @routine C0:2DE6 FieldLoadWindowGraphics
  * WHAT IT DOES: Puts the tiles of the window design the player has chosen behind the map's.
- * HOW: The window uses only the upper eight colours of its palette.
+ * HOW: The window uses only the upper eight colours of its palette. What is see-through at its corners stays so.
  */
 void FieldLoadWindowGraphics(void)
 {
@@ -17,7 +17,9 @@ void FieldLoadWindowGraphics(void)
     for (unsigned tile = 0; tile < WINDOW_ART_TILES; tile++) {
         for (unsigned row = 0; row < 8; row++) {
             for (unsigned column = 0; column < 8; column++) {
-                tiles[tile].dots[row][column] = art[tile].dots[row][column] | UPPER_COLOURS;
+                u8 dot = art[tile].dots[row][column];
+
+                tiles[tile].dots[row][column] = dot != 0 ? dot | UPPER_COLOURS : 0;
             }
         }
     }

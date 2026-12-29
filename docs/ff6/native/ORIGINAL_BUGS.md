@@ -6,7 +6,7 @@ certified decompilation in `src/ff6` and `asm/ff6` keeps them all, because it is
 
 Not listed: balance, drawbacks that were meant, and differences between the US and the Japanese version.
 
-Listed: 438. Resolved: 438. Open: 0. A first short run of both versions has been made;
+Listed: 439. Resolved: 439. Open: 0. A first short run of both versions has been made;
 most of these fixes have not been seen in play yet.
 
 ## Battle
@@ -364,6 +364,7 @@ most of these fixes have not been seen in play yet.
 
 | Bug | Original | Now | Where | Status |
 |---|---|---|---|---|
+| The windows' colour stands out past their rounded corners | three of the eight window designs (the first, the fifth and the eighth) have rounded corners, but every window was opaque to the last dot of its square: the dots outside the rounding had the colour of the window's ground or its outline. | they are see-through in every window, on the maps, in battle, in the menus and on the pause screen: the map, the battle, the menu's pattern or the window underneath is seen there. The other five designs are square and fill their corners. | data/window_art.c, `window_art_cut`; video/window_corners.c | resolved |
 | The bag's last place could not be reached | US version. The item list scrolled one row less far than the bag is long, so whatever lay in the last of the 256 places was never seen and could not be used or moved. | the list goes down to the last place. | menu_screens_open.c, MenuItemListReady (`@routine C3:1AE2`) | resolved |
 | A hand left on the bag's last place would not be seen | US version. The row behind the last went round to 0 in the test whether a chosen row is on view, so the blinking hand on the last place was never drawn. | it is drawn whenever its row is on view. | menu_hand_tasks.c, MenuChosenHandScroll (`@routine C3:082B`) | resolved |
 | The hand in a wrong place when its column is past the last | a column past the last was taken for the last, but the rows were then counted one place shorter than they are, so below the first row the hand stood at another choice than the one it meant. | only the column is brought back; the rows keep their length. | menu_hand.c, MenuHandPlace (`@routine C3:06C5`) | resolved |

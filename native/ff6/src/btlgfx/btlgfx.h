@@ -215,6 +215,7 @@ enum {
     TILES_SPRITES = 512,                /* 512: the sprites' tiles, SPRITE_TILES_ below; layers can show them too */
     TILES_WINDOWS = 1024,               /* 128: 8 on: 21 letters in 16 colours; 32 on: the window's look; 64 on: signs
                                            (windows) */
+    TILES_WINDOW_LOOK = TILES_WINDOWS + 32,
     TILES_GROUND_3 = 1152,              /* 128: the background's set 3 (enemies) */
     TILES_NEXT_GROUND = 1280,           /* 256: sets 1 and 2 of a background that comes in beside the present one
                                            (enemies): they have room of their own here */
@@ -225,7 +226,9 @@ enum {
     TILES_COMPOSED = 2048,              /* 896: the scenery beside the background in a wide picture, */
     COMPOSED_TILES = 896,
     TILES_NEXT_COMPOSED = TILES_COMPOSED + COMPOSED_TILES,      /* 896: and beside the next one (ground_pieces.c) */
-    BATTLE_TILES = TILES_NEXT_COMPOSED + COMPOSED_TILES
+    TILES_WINDOW_JOINED = TILES_NEXT_COMPOSED + COMPOSED_TILES, /* 112: its corners over another window (windows) */
+    WINDOW_JOINED = 112,
+    BATTLE_TILES = TILES_WINDOW_JOINED + WINDOW_JOINED
 };
 
 /* The sprites' 512 tiles, as Sprite.tile counts them; in battle_tiles they are TILES_SPRITES further. */

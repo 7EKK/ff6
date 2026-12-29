@@ -28,7 +28,8 @@ extern const u8 *message_frames;        /* 8: how long a message stays, by the m
 
 /* ---- looks ---- */
 enum { WINDOW_LOOKS = 8, WINDOW_LOOK_TILES = 28, WINDOW_SIGN_TILES = 64, WINDOW_LETTERS = 21 };
-extern const Tile (*window_look_tiles)[WINDOW_LOOK_TILES];      /* WINDOW_LOOKS: the ground, then the frame */
+extern const Tile (*window_look_tiles)[WINDOW_LOOK_TILES];      /* WINDOW_LOOKS: the ground, then the frame,
+                                                                   its corners cut (window_art.h) */
 extern const Tile *window_sign_tiles;   /* WINDOW_SIGN_TILES */
 extern const Tile *window_letter_tiles; /* WINDOW_LETTERS: letters for layers of 16 colours: the figures and more */
 extern const u16 *letter_colours;       /* 16: palettes 0 to 3 of layer 3 as a battle begins */

@@ -1,9 +1,12 @@
 /* video_memory_send.c: the battle's tiles and maps, and changing them, at once or a piece in each frame. */
 #include "btlgfx/btlgfx_party.h"
+#include "btlgfx/btlgfx_windows.h"
 
 enum { SPRITES_OWN_TILES = 512 };       /* those of the sprites that battle_tiles has too */
 
-static TileSet battle_tiles = TILES(16, BATTLE_TILES);          /* layers 1 and 2 */
+/* layers 1 and 2 */
+static TileSet battle_tiles = FRAME_TILES(16, BATTLE_TILES, { TILES_WINDOW_LOOK, WINDOW_LOOK_TILES },
+                                          { TILES_WINDOW_JOINED, WINDOW_JOINED });
 static TileSet battle_letters = TILES(4, BATTLE_LETTERS);       /* layer 3 */
 TileSet battle_sprite_tiles = TILES(16, 4 * SPRITES_OWN_TILES);
 

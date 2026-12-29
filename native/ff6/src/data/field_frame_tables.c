@@ -1,6 +1,7 @@
 /* field_frame_tables.c: binding the tables of the field's main loop and screen. */
 #include "data/data.h"
 #include "data/field_frame_tables.h"
+#include "data/window_art.h"
 
 const FirstMap *first_map;
 const u16 (*encounter_groups)[FORMATIONS_A_GROUP];
@@ -53,6 +54,7 @@ void data_bind_field_frame(void)
     DATA_BIND(layer3_wave_sway, "layer3_wave_sway", 2 * LAYER3_WAVE_PHASES);
     DATA_BIND(sine_table, "sine_table", 256);
     DATA_BIND(window_graphics, "window_graphics", WINDOW_DESIGNS);
+    window_graphics = window_art_cut(window_graphics);
     DATA_BIND(window_frame_cells, "window_frame_cells", WINDOW_ART_ROWS);
     DATA_BIND(dialog_line_cells, "dialog_line_cells", DIALOG_LINE_CELLS);
     DATA_BIND(window_shades, "window_shades", WINDOW_ART_ROWS / 2 + 1);

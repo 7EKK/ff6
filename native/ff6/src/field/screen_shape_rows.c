@@ -50,6 +50,8 @@ void FieldShapeShowCopy(void)
     s32 *cut_right = picture_lines_tall(NSHVC_LINE_WIN1_RIGHT);
     s32 *left = picture_lines_tall(NSHVC_LINE_WIN2_LEFT);
     s32 *right = picture_lines_tall(NSHVC_LINE_WIN2_RIGHT);
+    s32 *cut_left_beside = picture_lines_beside(NSHVC_LINE_WIN1_LEFT);
+    s32 *cut_right_beside = picture_lines_beside(NSHVC_LINE_WIN1_RIGHT);
     s32 *left_beside = picture_lines_beside(NSHVC_LINE_WIN2_LEFT);
     s32 *right_beside = picture_lines_beside(NSHVC_LINE_WIN2_RIGHT);
 
@@ -66,6 +68,8 @@ void FieldShapeShowCopy(void)
         right_beside[line] = beside.right;
         cut_left[line] = window && field_cut.left > MIDDLE_LEFT ? MIDDLE_LEFT : field_cut.left;
         cut_right[line] = window && field_cut.right < MIDDLE_RIGHT ? MIDDLE_RIGHT : field_cut.right;
+        cut_left_beside[line] = field_cut.left;
+        cut_right_beside[line] = field_cut.right;
     }
 }
 

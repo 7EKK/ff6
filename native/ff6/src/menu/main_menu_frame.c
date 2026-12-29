@@ -125,7 +125,11 @@ void MenuMainWindows(void)
 void MenuMembersWindowAlone(void)
 {
     static const MenuBox window = { 1, 1, 20, 24 };
+    unsigned right = window.x + window.width + 1u, foot = window.y + window.height + 1u;
 
+    /* its new corners do not lie over what it was before */
+    map_fill(&menu_maps[LAYER_2], right, window.y, 1, 1, (Cell){ .tile = 0 });
+    map_fill(&menu_maps[LAYER_2], right, foot, 1, 1, (Cell){ .tile = 0 });
     MenuWindow(&window);
 }
 

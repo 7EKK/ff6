@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "data/field_frame_tables.h"
+#include "data/window_art.h"
 #include "menu/menu_core.h"
 
 /* Each look's tiles, colours, and name for the frames, by the saved game's place; OWN is the player's. */
@@ -15,11 +16,12 @@ static const struct { u16 tiles, colours; MenuFrameLook look; } windows[SAVED_GA
 
 /*
  * @routine C3:3B30 MenuWindowTilesDescribe
- * WHAT IT DOES: Loads a window design's tiles, and has the windows drawn from now on use them.
+ * WHAT IT DOES: Loads a window design's tiles, and has the windows drawn from now on use them. With them are those of
+ * its corners over another window.
  */
 static void MenuWindowTilesDescribe(unsigned whose, u8 design)
 {
-    tiles_write(&menu_windows, windows[whose].tiles, window_graphics[design], WINDOW_ART_TILES);
+    window_art_write(&menu_windows, windows[whose].tiles, menu_joined_tiles(windows[whose].look), design);
     MenuFrameTiles(windows[whose].look);
 }
 

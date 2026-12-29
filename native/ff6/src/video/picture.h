@@ -43,6 +43,10 @@ typedef struct Tile { u8 dots[8][8]; } Tile;
 /* A set's tiles go to the engine by rows of TILES_SENT, as its picture of them has them: each row is a copy there. */
 enum { TILES_SENT = 16, TILE_ROWS = 256 };
 
+/* So many tiles of a set from one on. */
+typedef struct TileRange { u16 first, count; } TileRange;
+enum { FRAME_RANGES = 2 };
+
 /* A set of tiles of 4, 16 or 256 colours. Declare with TILES; the arrays are made at the first use, in an update. */
 typedef struct TileSet {
     u16 colours;
@@ -50,8 +54,13 @@ typedef struct TileSet {
     Tile *tiles;
     nshvc_tiles handle;
     u64 changed[TILE_ROWS / 64];   /* a bit for each row of tiles to send */
+    TileRange frames[FRAME_RANGES];     /* the tiles of windows, whose corners are see-through: on a line whose middle
+                                           is the windows' own, they show what it has at its sides
+                                           (window_corners.h) */
 } TileSet;
 #define TILES(colours_, count_) { .colours = (colours_), .count = (count_) }
+#define FRAME_TILES(colours_, count_, ...) \
+    { .colours = (colours_), .count = (count_), .frames = { __VA_ARGS__ } }
 
 Tile *tile_at(TileSet *set, u32 tile);  /* a tile, to read or to change; then tiles_changed */
 void tiles_changed(TileSet *set, u32 first, u32 count);

@@ -6,6 +6,7 @@
 #include "video/picture.h"
 #include "video/picture_lines.h"
 #include "video/shades.h"
+#include "video/window_corners.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -573,6 +574,9 @@ static bool lines_make(unsigned number, Drawn *drawn)
 
         if (one) {
             places[y] = places_middle[y] = line_draw(true, 0, width, y, drawn);
+        } else if (window_corners_on(line)->count != 0) {       /* the sides go on behind the window */
+            places[y] = line_draw(true, 0, width, y, drawn);
+            places_middle[y] = NSHVC_LIST_OFF;
         } else {
             u32 corners = drawn->corner_count;
 
@@ -591,8 +595,7 @@ static bool lines_make(unsigned number, Drawn *drawn)
     nshvc_lines(0, (u32)height, NSHVC_LINE_DRAW_LIST + number, places);
     for (int y = 0; y < height; y++) {
         if (places_middle[y] != places[y]) {
-            nshvc_line_from((u32)y, MIDDLE_LEFT, NSHVC_LINE_DRAW_LIST + number, places_middle[y]);
-            nshvc_line_from((u32)y, MIDDLE_RIGHT + 1, NSHVC_LINE_DRAW_LIST + number, places[y]);
+            picture_middle_draw(y - picture_rows_above(), NSHVC_LINE_DRAW_LIST + number, places_middle[y], places[y]);
         }
     }
     return true;

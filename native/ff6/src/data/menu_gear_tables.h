@@ -53,7 +53,7 @@ enum {
     GEAR_BOXES_SCREEN,                  /* 6: equipment and relics */
     GEAR_BOX_ALL = GEAR_BOXES_SCREEN + 6,       /* what everybody wears */
     GEAR_BOXES_STATUS,                  /* 3 */
-    GEAR_BOXES_COMMANDS = GEAR_BOXES_STATUS + 3,        /* 2: the commands Gogo may take; the height is filled in */
+    GEAR_BOXES_COMMANDS = GEAR_BOXES_STATUS + 3,        /* 2: the commands Gogo may take: the left edge and the rest */
     GEAR_BOXES_SWORD = GEAR_BOXES_COMMANDS + 2  /* 3: Japanese */
 };
 #define GEAR_BOXES (GEAR_BOXES_SWORD + VER(0, 3))

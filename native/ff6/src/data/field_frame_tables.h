@@ -82,7 +82,7 @@ extern const s8 *sine_table;                    /* 256 to a turn, 127 the larges
 
 enum { WINDOW_DESIGNS = 8, WINDOW_ART_TILES = 28, WINDOW_ART_COLUMNS = 32, WINDOW_ART_ROWS = 9, WINDOW_LINES = 72 };
 
-extern const Tile (*window_graphics)[WINDOW_ART_TILES];         /* WINDOW_DESIGNS */
+extern const Tile (*window_graphics)[WINDOW_ART_TILES];         /* WINDOW_DESIGNS, their corners cut (window_art.h) */
 extern const Cell (*window_frame_cells)[WINDOW_ART_COLUMNS];    /* WINDOW_ART_ROWS, for field_map_tiles */
 enum { DIALOG_LINE_CELLS = 64, DIALOG_NO_TILE = 0xFF };
 extern const u8 *dialog_line_cells;     /* for the cells of a line of text, two rows of 32: which of its 64 tiles */

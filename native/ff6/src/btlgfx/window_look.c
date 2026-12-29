@@ -2,10 +2,11 @@
    windows' state begins. */
 #include "btlgfx/btlgfx_effects.h"
 #include "btlgfx/btlgfx_windows.h"
+#include "data/window_art.h"
 #include "system/game.h"
 
 enum {
-    LETTER_TILES_AT = TILES_WINDOWS + 8, LOOK_TILES_AT = TILES_WINDOWS + 32, SIGN_TILES_AT = TILES_WINDOWS + 64,
+    LETTER_TILES_AT = TILES_WINDOWS + 8, SIGN_TILES_AT = TILES_WINDOWS + 64,
     MESSAGE_LOOK_TILES_AT = TILES_ANIMATION + 160,      /* the message window's frame is on layer 1's picture */
     LOOK_COLOURS = 7, GREY_COLOURS = 8, LETTER_COLOURS = 16, TEXT_COLOURS = 12,
     TEXT_COLOUR = 3                     /* of palette 0: the letters themselves */
@@ -15,6 +16,17 @@ enum {
 static u8 chosen_look(void)
 {
     return game.settings.window_design % WINDOW_LOOKS;
+}
+
+/* The look's tiles, and its corners over another window. */
+static void load_look(u8 look)
+{
+    _Static_assert(WINDOW_JOINED == WINDOW_JOINED_TILES, "the joined tiles have their room");
+    Tile joined[WINDOW_JOINED_TILES];
+
+    battle_tiles_write(TILES_WINDOW_LOOK, window_look_tiles[look], WINDOW_LOOK_TILES);
+    window_art_join(joined, look);
+    battle_tiles_write(TILES_WINDOW_JOINED, joined, WINDOW_JOINED_TILES);
 }
 
 /*
@@ -47,7 +59,7 @@ void BattleGfxLoadWindows(void)
     enum { LIGHTER_BY = 8 };
     u8 look = chosen_look();
 
-    battle_tiles_write(LOOK_TILES_AT, window_look_tiles[look], WINDOW_LOOK_TILES);
+    load_look(look);
     BattleGfxLoadLetters();
 
     for (unsigned i = 0; i < LOOK_COLOURS; i++) {
