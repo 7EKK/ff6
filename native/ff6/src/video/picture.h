@@ -248,10 +248,11 @@ enum { MARGIN_ROWS_MOST = 2048, LINES_FIRST = -MARGIN_ROWS_MOST, LINES_LAST = SC
 s32 *picture_lines_tall(nshvc_line_field field);
 void picture_lines_off_all(void);
 
-/* A shade that changes by whole steps down the lines (NSHVC_LINE_FIXED), as a haze over ground far away, is seen as a
-   smooth one from line `first` up to `end`: the steps stay as they are in the field's lines, and the drawing goes from
-   each to the next at the window's own resolution. An edge that is meant is where such a stretch begins or ends. It
-   lasts until the field's lines are off. */
+/* A shade that changes by whole steps down the lines (NSHVC_LINE_FIXED), as a window's, is seen as a smooth one: the
+   steps stay as they are in the field's lines, and the engine goes from each to the next at the window's own resolution
+   (nshvc_shades_smooth), but not over an edge, where the lines are more than a few steps apart. This names the lines of
+   a shade that has more between them, as a haze over ground far away, from line `first` up to `end`. An edge that is
+   meant is where such a stretch begins or ends. It lasts until the field's lines are off. */
 void picture_shade_smooth(int first, int end);
 
 /* In a picture with `wide`, or with a pattern at its sides, a line can be one thing in the middle and another at its

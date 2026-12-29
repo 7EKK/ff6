@@ -87,13 +87,17 @@ Registers map to fields: INIDISP `brightness`, `off`; TM, TS `main`, `sub`; BGnS
 `window_use` with `NSHVC_WIN` bits; CGWSEL `math_black`, `math_off`, `math_with_sub`; CGADSUB `math_subtract`, `math_half`,
 `math_layers`; COLDATA `fixed_colour`; M7SEL `mode7.outside`, flips.
 
-**Skies and haze without bands.** The original's shades go by the console's 32 steps, a line at a time or in rows of dots that take
-turns, and lie in bands. The game keeps its steps; only the drawing goes smoothly from one to the next, at the window's size
-(`src/video/shades.c`). Painted art, as clouds and hills, stays as drawn, and so do windows. There are three ways:
+**Skies, haze and windows without bands.** The original's shades go by the console's 32 steps, a line at a time or in rows of
+dots that take turns, and lie in bands. The game keeps its steps; only the drawing goes smoothly from one to the next, at the
+window's size (`src/video/shades.c`). Painted art, as clouds and hills, stays as drawn. There are four ways:
 
-- Haze or darkness in the fixed colour of each line (the march through the snow, the grounds of the ending, the flight seen from
-  afar, the swinging beams): `picture_shade_smooth` says on which lines, and `draw_smooth_shade` in `picture_draw.c` hands them to
-  `nshvc_fixed_fade`.
+- Windows (the dialogue box, all menus, the battle's windows and messages) and everything else that goes by a few steps from line to
+  line in the fixed colour, as a battle's light and its opening: the engine finds these shades itself and keeps their edges
+  (`nshvc_shades_smooth`, asked for in `src/system/main.c`; nativeshvc 6.39). The pause screen's windows are drawn by the game, with
+  the same shade worked out for each line (`src/pause/pause_art.c`).
+- Haze or darkness in the fixed colour of each line, with larger steps between them (the march through the snow, the
+  grounds of the ending, the flight seen from afar, the swinging beams): `picture_shade_smooth` says on which lines, and
+  `draw_smooth_shade` in `picture_draw.c` hands them to `nshvc_fixed_fade`.
 - On the world map, flying, on a chocobo and under the sea, `picture.haze` says where the haze's art lies and how the horizon leans,
   and `haze_draw.c` draws it as one leaning gradient, together with the plain rows of the sky above it. In a wide picture that leans,
   the ground has more lines above its first (`WorldGroundView.lines_over`), so that it reaches the horizon past the screen's side.

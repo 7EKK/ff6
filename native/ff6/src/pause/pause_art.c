@@ -6,27 +6,38 @@
 #include "data/menu_core_tables.h"
 #include "pause/pause_art.h"
 #include "system/game.h"
+#include "video/shades.h"
 
 enum { TILE = 8, PALETTE = 16, GREY_MOST = 31 };
 
 /* ---- dots ---- */
 
-/* A 15-bit colour, red lowest, with some grey added or taken away. */
-static u32 colour_of(u16 colour, int grey)
+/* A step of a colour's part as the display has it, 0 to 255. */
+static float light_of(int step)
+{
+    return (float)(step << 3 | step >> 2);
+}
+
+/* A 15-bit colour, red lowest, with some grey added or taken away, which may lie between two steps. */
+static u32 colour_of(u16 colour, float grey)
 {
     u32 whole = 0xFF;
 
     for (int shift = 0; shift <= 10; shift += 5) {
-        int part = (colour >> shift & GREY_MOST) + grey;
+        float part = (float)(colour >> shift & GREY_MOST) + grey;
+        int step = part <= 0 ? 0 : part >= GREY_MOST ? GREY_MOST : (int)part;
+        float light = light_of(step);
 
-        part = part < 0 ? 0 : part > GREY_MOST ? GREY_MOST : part;
-        whole = whole << 8 | (u32)(part << 3 | part >> 2);
+        if (part > (float)step && step < GREY_MOST) {
+            light += (light_of(step + 1) - light) * (part - (float)step);
+        }
+        whole = whole << 8 | (u32)(light + 0.5f);
     }
     return whole;
 }
 
 /* `greys`: for each line of the screen, or NULL. */
-static void put_tile(ArtScreen *screen, int x, int y, const Tile *tile, const u16 *colours, const s8 *greys)
+static void put_tile(ArtScreen *screen, int x, int y, const Tile *tile, const u16 *colours, const float *greys)
 {
     for (int row = 0; row < TILE; row++) {
         for (int column = 0; column < TILE; column++) {
@@ -81,9 +92,10 @@ static const Settings *look_now(void)
 
 /* ---- windows ---- */
 
-/* The shading of a menu that fills the screen (MenuWindowShading). */
-static void find_greys(s8 greys[SCREEN_LINES])
+/* The shading of a menu that fills the screen (MenuWindowShading), smooth from step to step. */
+static void find_greys(float greys[SCREEN_LINES])
 {
+    u8 steps[SCREEN_LINES];             /* GREY_MOST: no grey */
     const ShadingRun *sum = (const ShadingRun *)block(&menu_shading_sums, 0).at;
     const ShadingRun *grey = (const ShadingRun *)block(&menu_shading_greys, 0).at;
     unsigned sum_until = sum->lines, grey_until = grey->lines;
@@ -97,7 +109,11 @@ static void find_greys(s8 greys[SCREEN_LINES])
             grey++;
             grey_until += grey->lines;
         }
-        greys[line] = (s8)(sum->value != 0 ? -grey->value : grey->value);
+        steps[line] = (u8)(sum->value != 0 ? GREY_MOST - grey->value : GREY_MOST + grey->value);
+    }
+    shade_between(steps, SCREEN_LINES, 1, false, greys);
+    for (unsigned line = 0; line < SCREEN_LINES; line++) {
+        greys[line] -= GREY_MOST;
     }
 }
 
@@ -133,7 +149,7 @@ void art_window(ArtScreen *screen, const MenuBox *box, int down)
 {
     const Tile *tiles = window_graphics[look_now()->window_design];
     u16 colours[PALETTE];
-    s8 greys[SCREEN_LINES];
+    float greys[SCREEN_LINES];
 
     find_window_colours(colours);
     find_greys(greys);

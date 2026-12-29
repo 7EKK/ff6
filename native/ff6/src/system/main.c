@@ -42,6 +42,9 @@ void system_restart(void)
 
 static void init(void)
 {
+    enum { SHADE_STEPS = 4 };           /* two lines of one shade are no further apart; the original's edges are */
+
+    nshvc_shades_smooth(SHADE_STEPS);   /* the windows' shades and all others that go down the lines */
     state_start();
     settings_start();
     language_start();
