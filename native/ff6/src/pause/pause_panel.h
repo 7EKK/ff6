@@ -17,6 +17,7 @@ typedef enum PauseItem {
     ITEM_SAVE, ITEM_LOAD,               /* the quick save (system/quick_save.h) */
     ITEM_WINDOW,                        /* full screen, or a window */
     ITEM_LANGUAGE,                      /* English or Japanese */
+    ITEM_FILTER,                        /* the picture as on a cathode ray tube, or off */
     ITEM_MOVIES,                        /* whether the movies play, and how they are drawn (movie/movie.h) */
     ITEM_FILES,                         /* files that the game has not been given (data/own_files.h) */
     ITEM_TITLE, ITEM_QUIT,

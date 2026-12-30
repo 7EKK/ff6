@@ -235,15 +235,16 @@ it. It has three windows, laid out as Chrono Trigger's pause screen is (`pause_p
 
 | Window | What is in it |
 | --- | --- |
-| Left | in three groups: Resume, Quick Save, Quick Load; Screen, Language, and with the movies there Cinematics (section 11); To Title (not on the title), Quit Game |
+| Left | in three groups: Resume, Quick Save, Quick Load; Screen, Language, Filter, and with the movies there Cinematics (section 11); To Title (not on the title), Quit Game |
 | Right | Player, whose controls are shown, 1 or 2; the twelve actions, each with its key, or with its button on the controller that was used last; Defaults, the usual controls of that player |
-| Foot | what the item under the hand does. Of a setting how it stands: Full Screen or Windowed, English or にほんご (section 9), and for Cinematics Off, Original or Restored. Of a key that its row has no room for, the whole name |
+| Foot | what the item under the hand does. Of a setting how it stands: Full Screen or Windowed, English or にほんご (section 9), Cathode Ray or Off, and for Cinematics Off, Original or Restored. Of a key that its row has no room for, the whole name |
 
 An item is one line and at most ten letters. Choosing a setting goes on to its next value. Up and down go round a window, left and
 right go over to the other. The two that quit ask to be chosen twice. Without controls to change, on a phone or a tablet, the left
 window's list is there alone, in the middle, each item as high as a finger needs.
 
-On the pause screen the arrows, Return and Escape, and a controller's d-pad, stick, bottom and right buttons always
+Cathode Ray is the engine's simulated television (`nshvc_display_filter`,
+nativeshvc 6.37), over everything that is shown, the pause screen too; it is off until it is chosen. On the pause screen the arrows, Return and Escape, and a controller's d-pad, stick, bottom and right buttons always
 work, whatever the controls are; so does the mouse. A key belongs to one action of one player: given to another, the two change
 places. The battle's own pause on Start is gone.
 
@@ -336,7 +337,7 @@ A phone or a tablet has them from the start, any other screen from the first tou
 until the next touch. Where there is no button to touch but Pause, that one is still there. On the pause screen a touch chooses
 what it is on.
 
-The controls, full screen and the language are kept in `settings.sav`, beside the saved games. The game opens in full screen
+The controls, full screen, the filter and the language are kept in `settings.sav`, beside the saved games. The game opens in full screen
 until a window is chosen.
 
 ## 9. The two languages

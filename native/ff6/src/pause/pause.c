@@ -190,6 +190,9 @@ static void choose(PauseItem item)
     case ITEM_WINDOW:
         settings_switch_full_screen();
         break;
+    case ITEM_FILTER:
+        settings_switch_filter();
+        break;
     case ITEM_LANGUAGE:
         settings_switch_language();
         break;

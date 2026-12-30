@@ -53,6 +53,7 @@ static const ItemWords item_words[ITEMS] = {
     [ITEM_LOAD] = { { "Quick Load", "クイックロード" }, { "Go on from the quick save", "クイックセーブからつづけます" } },
     [ITEM_WINDOW] = { { "Screen", "がめん" }, { "Screen", "がめん" } },
     [ITEM_LANGUAGE] = { { "Language", "ことば" }, { "Language", "ことば" } },
+    [ITEM_FILTER] = { { "Filter", "フィルター" }, { "Filter", "フィルター" } },
     [ITEM_MOVIES] = { { "Cinematics", "ムービー" }, { "Cinematics", "ムービー" } },
     [ITEM_FILES] = { { "Add Files", "ついか" }, { "Movies, or bonus content", "ムービーなどをくわえます" } },
     [ITEM_TITLE] = { { "To Title", "タイトルへ" }, { "Unsaved progress is lost", "セーブしていないデータがきえます" } },
@@ -78,6 +79,8 @@ static const char *setting_stands(PauseItem item)
         return settings_full_screen() ? VER("Full Screen", "ぜんがめん") : VER("Windowed", "ウィンドウ");
     case ITEM_LANGUAGE:
         return VER("English", "にほんご");
+    case ITEM_FILTER:
+        return settings_cathode_ray() ? VER("Cathode Ray", "ブラウンかん") : VER("Off", "オフ");
     case ITEM_MOVIES:
         switch (movie_quality()) {
         case MOVIE_OFF:

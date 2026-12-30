@@ -1,4 +1,4 @@
-/* settings.c: the settings of the program itself, their file, and full screen (settings.h). */
+/* settings.c: the settings of the program itself, their file, full screen and the filter (settings.h). */
 #include <string.h>
 
 #include "input/controls.h"
@@ -12,11 +12,14 @@ typedef struct SavedSettings {
     u8 full_screen;
     u8 japanese;                        /* 0 in the files from before both languages were in one game */
     Bindings bindings[PLAYERS];
+    u8 cathode_ray;                     /* 0 in the files from before there was a filter */
 } SavedSettings;
+_Static_assert(sizeof(SavedSettings) == 84, "the files from before the filter still load");
 
 static const char settings_file[] = "settings.sav";
 static bool wants_full_screen = true;   /* until the player chooses a window */
 static bool wants_japanese;
+static bool wants_cathode_ray;
 
 /* A file that is not whole, or whose controls could not be played with, is left alone, and everything is as usual. */
 static void settings_load(void)
@@ -29,6 +32,7 @@ static void settings_load(void)
     }
     wants_full_screen = file.full_screen != 0;
     wants_japanese = file.japanese != 0;
+    wants_cathode_ray = file.cathode_ray != 0;
     memcpy(bindings, file.bindings, sizeof bindings);
 }
 
@@ -41,14 +45,21 @@ void settings_save(void)
     file.size = sizeof file;
     file.full_screen = wants_full_screen;
     file.japanese = wants_japanese;
+    file.cathode_ray = wants_cathode_ray;
     memcpy(file.bindings, bindings, sizeof file.bindings);
     nshvc_save_write(settings_file, &file, sizeof file);
+}
+
+static void show_filter(void)
+{
+    nshvc_display_filter(wants_cathode_ray ? NSHVC_FILTER_CRT : NSHVC_FILTER_NONE);
 }
 
 void settings_start(void)
 {
     controls_start();
     settings_load();
+    show_filter();
     if (settings_has_window() && settings_full_screen() != wants_full_screen) {
         nshvc_full_screen(wants_full_screen);
     }
@@ -79,6 +90,18 @@ void settings_switch_full_screen(void)
         nshvc_full_screen(wants_full_screen);
         settings_save();
     }
+}
+
+bool settings_cathode_ray(void)
+{
+    return wants_cathode_ray;
+}
+
+void settings_switch_filter(void)
+{
+    wants_cathode_ray = !wants_cathode_ray;
+    show_filter();
+    settings_save();
 }
 
 bool settings_japanese(void)
