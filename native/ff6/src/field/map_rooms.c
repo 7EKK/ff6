@@ -5,10 +5,11 @@
  * left dark too, unless the original could show it: from where the party can walk to, or because a script takes the
  * picture there. It is there whole or not at all, so that nothing comes or goes at the edge of the original's screen.
  *
- * What hangs together is found on the map's tiles: those that are lit and touch, at a corner too.
+ * What hangs together is found on the map's tiles: those that are seen to be lit and touch, at a corner too.
  */
 #include <string.h>
 
+#include "data/field_frame_tables.h"
 #include "field/field_events.h"
 #include "field/field_frame.h"
 #include "field/field_map.h"
@@ -58,64 +59,106 @@ static Place leader_place(void)
     return (Place){ (int)(object_dots_x(leader) / TILE), (int)(object_dots_y(leader) / TILE) };
 }
 
-enum { COLOURS = 16, PALETTES = MAP_COLOURS / COLOURS, ALL_DOTS = 64, NOT_COUNTED = 0xFF };
-static u8 dots_counted[MOVING_TILES_FIRST][PALETTES];
+enum { ALL_KINDS = 256, NOT_JUDGED = 0, NOT_LIT, IS_LIT };
+static u8 kinds_judged[ALL_KINDS][ALL_KINDS];           /* a tile of layer 1 over one of layer 2 */
 
-static u8 count_lit_dots(unsigned number, unsigned palette)
+/* Whether one dot of a cell is there, and whether it is more than nearly black. The tiles that move always are. */
+static bool dot_is_there(const Cell *cell, unsigned line, unsigned column, bool *is_lit)
 {
-    enum { NEARLY_BLACK = 3, PART = 31 };
-    const u16 *colours = &map_palettes[map_properties.palette][palette * COLOURS];
-    const Tile *tile = tile_at(&field_map_tiles, number);
-    u8 count = 0;
+    enum { COLOURS = 16, PALETTES = MAP_COLOURS / COLOURS, NEARLY_BLACK = 3, PART = 31, LAST = 7 };
+    unsigned dot;
+    u16 colour;
 
-    for (unsigned line = 0; line < COUNT(tile->dots); line++) {
-        for (unsigned column = 0; column < COUNT(tile->dots[0]); column++) {
-            unsigned dot = tile->dots[line][column] % COLOURS;
-            u16 colour = colours[dot];
-
-            count += dot != 0 && ((colour & PART) > NEARLY_BLACK || (colour >> 5 & PART) > NEARLY_BLACK
-                                  || (colour >> 10 & PART) > NEARLY_BLACK);
-        }
+    if (cell->tile >= MOVING_TILES_FIRST) {
+        *is_lit = true;
+        return true;
     }
-    return count;
+    dot = tile_at(&field_map_tiles, cell->tile)->dots[cell->vflip ? LAST - line : line]
+                                                     [cell->hflip ? LAST - column : column] % COLOURS;
+    if (dot == 0) {
+        return false;
+    }
+    colour = map_palettes[map_properties.palette][cell->palette % PALETTES * COLOURS + dot];
+    *is_lit = (colour & PART) > NEARLY_BLACK || (colour >> 5 & PART) > NEARLY_BLACK
+              || (colour >> 10 & PART) > NEARLY_BLACK;
+    return true;
 }
 
-/* How many dots of a tile are more than nearly black. The tiles that move are always lit. */
-static unsigned lit_dots(Cell cell)
+/* The layer of those in `shown` whose dot is before the other's; LAYER_BACKDROP where neither has one. */
+static unsigned front_layer(const Cell *const cells[LAYER_3], u8 shown, unsigned line, unsigned column, bool *is_lit)
 {
-    u8 *count;
+    unsigned first = cells[LAYER_2]->priority > cells[LAYER_1]->priority ? LAYER_2 : LAYER_1;
 
-    if (cell.tile >= MOVING_TILES_FIRST) {
-        return ALL_DOTS;
+    for (unsigned n = 0; n < LAYER_3; n++) {
+        unsigned layer = n == 0 ? first : LAYER_1 + LAYER_2 - first;
+
+        if ((shown >> layer & 1) != 0 && map_properties.layers[layer].layout != 0
+            && dot_is_there(cells[layer], line, column, is_lit)) {
+            return layer;
+        }
     }
-    count = &dots_counted[cell.tile][cell.palette % PALETTES];
-    if (*count == NOT_COUNTED) {
-        *count = count_lit_dots(cell.tile, cell.palette % PALETTES);
-    }
-    return *count;
+    *is_lit = false;
+    return LAYER_BACKDROP;
 }
 
-/* Whether there is something to see at a place, in layer 1 or in layer 2. */
-static bool place_is_lit(Place place)
+/* Whether a dot is seen to be lit. What lies behind a dark dot is not seen, unless the two are mixed: behind the dark
+   between the houses of a town there often is a wall or a floor. */
+static bool dot_is_lit(const Cell *const cells[LAYER_3], unsigned line, unsigned column)
 {
-    enum { FEW_DOTS = 6 };
+    const MapScreens *screens = &map_screens[map_properties.colour_math];
+    bool is_lit;
+    unsigned front = front_layer(cells, screens->main | SHOW_1, line, column, &is_lit);
 
-    for (unsigned layer = LAYER_1; layer <= LAYER_2; layer++) {
-        Cell cells[CORNERS];
-        unsigned dots = 0;
+    if (!is_lit && !screens->math_subtract && (screens->math_layers >> front & 1) != 0) {
+        (void)front_layer(cells, screens->sub, line, column, &is_lit);
+    }
+    return is_lit;
+}
 
-        if (map_properties.layers[layer].layout == 0) {
-            continue;
-        }
-        MapTileCells(layer, (u8)place.x & map_last_column(layer), (u8)place.y & map_last_row(layer), cells);
-        for (unsigned corner = 0; corner < CORNERS; corner++) {
-            dots += lit_dots(cells[corner]);
-        }
-        if (dots >= FEW_DOTS) {
-            return true;
+static bool cells_are_lit(Cell cells[LAYER_3][CORNERS])
+{
+    enum { FEW_DOTS = 6, TILE_DOTS = 8 };
+    unsigned count = 0;
+
+    for (unsigned corner = 0; corner < CORNERS; corner++) {
+        const Cell *const here[LAYER_3] = { &cells[LAYER_1][corner], &cells[LAYER_2][corner] };
+
+        for (unsigned dot = 0; dot < TILE_DOTS * TILE_DOTS; dot++) {
+            count += dot_is_lit(here, dot / TILE_DOTS, dot % TILE_DOTS);
+            if (count >= FEW_DOTS) {
+                return true;
+            }
         }
     }
     return false;
+}
+
+/* Whether there is something to see at a place, in layer 1 or in layer 2. The same two kinds of tile look the same
+   everywhere, but not where Figaro Castle dives, whose cells go by their place. */
+static bool place_is_lit(Place place)
+{
+    Cell cells[LAYER_3][CORNERS] = { 0 };
+    u8 kinds[LAYER_3] = { 0 };
+    bool by_kind = true;
+    u8 *judged;
+
+    for (unsigned layer = LAYER_1; layer <= LAYER_2; layer++) {
+        u8 column = (u8)place.x & map_last_column(layer), row = (u8)place.y & map_last_row(layer);
+
+        if (map_properties.layers[layer].layout != 0) {
+            kinds[layer] = layer_layouts[layer][row][column];
+            by_kind &= !castle_dive_cells(layer, column, row, cells[layer]);
+            MapTileCells(layer, column, row, cells[layer]);
+        }
+    }
+    if (!by_kind) {
+        return cells_are_lit(cells);
+    }
+    judged = &kinds_judged[kinds[LAYER_1]][kinds[LAYER_2]];
+    if (*judged == NOT_JUDGED) {
+        *judged = cells_are_lit(cells) ? IS_LIT : NOT_LIT;
+    }
+    return *judged == IS_LIT;
 }
 
 /* ---- the pieces ---- */
@@ -124,7 +167,7 @@ static Place waiting[PLACES];           /* those that a search has still to look
 
 static void find_lit_places(void)
 {
-    memset(dots_counted, NOT_COUNTED, sizeof dots_counted);
+    memset(kinds_judged, NOT_JUDGED, sizeof kinds_judged);
     memset(states, DARK, sizeof states);
     for (int y = 0; y <= map_last_row(LAYER_1); y++) {
         for (int x = 0; x <= map_last_column(LAYER_1); x++) {
