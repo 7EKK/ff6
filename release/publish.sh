@@ -70,6 +70,11 @@ A native build of **Final Fantasy VI** (Super Famicom, 1994; Final Fantasy III i
 
 **The download is the finished game.** The first time you start it, it asks for your own copies of the game, checks them by MD5 and makes its data from them in under a minute. After that you can archive or remove them. They are asked for once: new versions do not ask again. The game's data is copyrighted, so it is not included.
 
+### New in 1.1
+- **Phones and tablets run at an even 60 pictures a second**, whatever the screen can do, so motion stays smooth.
+- **The game takes less of the graphics chip**, with the cathode ray filter on or off.
+- **The cathode ray filter on 120 Hz displays:** on a computer it draws the picture from the top down as a television's beam does, which keeps motion sharper, and it no longer flashes when a picture comes late. The game checks as it starts whether your computer can do it. To choose for yourself, change \`beam=auto\` to \`on\` or \`off\` in \`settings.txt\`, in the folder with your saves.
+
 ### Download
 - **macOS** (12 or later, Apple silicon and Intel): \`$NAME-macOS.zip\`. Unzip it, move Final Fantasy VI to Applications or a folder of your own, and open it. It is signed and notarized.
 - **Windows** (10 or later, 64-bit, Direct3D 12 or 11): \`$NAME-Windows.zip\`. Unzip all of it and open \`ff6.exe\`. It is not signed for now: if SmartScreen stops it, choose More info, then Run anyway.
