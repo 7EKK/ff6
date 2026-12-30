@@ -55,7 +55,13 @@ drawn, and all of it is put back before the next real update. How far is each pr
 |---|---|
 | Battle | 3 |
 | Field, world map | 1 |
-| Menus, cutscenes, the ending, the ride through the Serpent Trench | 0: they answer in the frame that reads the button |
+| Menus | 0 to 2, by what is under way (`answer_late`, `menu/menu_run.c`) |
+| Cutscenes, the ending, the ride through the Serpent Trench | 0: they answer in the frame that reads the button |
+
+The menus show most answers in the frame that reads the button: the hand on its next place, a choice, another page. But a fade to
+another screen is seen 2 frames after the button, and a list or a page that slides 1 frame after it. So they say after each update
+how late the answer under way is (`FrameWork.late_now`), and never go past the last frame in which no new button counts: ahead of
+that, a direction that is held would move the hand and have it jump back when it is let go. The fades keep their length.
 
 It is never more than the program is late, so that the picture does not guess at what no button has decided yet. The game itself,
 its sound and its saves are the same with it and without.

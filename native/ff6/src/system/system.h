@@ -14,7 +14,9 @@
  * picture is therefore of the game run ahead by just so many updates, with the same buttons held, all of which is put
  * back before the next real one (state.h). As it is no more than that, what is seen is what would have been seen
  * anyway, only sooner. Only where a program shows some answers earlier than others, as a battle does its windows before
- * its hands, has the picture to be put right when a button changes, by a frame or two of the earlier ones.
+ * its hands, has the picture to be put right when a button changes, by a frame or two of the earlier ones. The menus
+ * show most answers in the frame that reads the button and a few later, so they say after each update how late the one
+ * is that is under way (menu/menu_run.c).
  *
  * While the pause screen is up (pause/pause.h) none of the three happens, and the picture stays as far ahead as it was.
  * When the window takes another shape meanwhile, the picture follows it by those steps ahead, and has one where there
@@ -31,6 +33,8 @@ typedef struct FrameWork {
     void (*run)(void);
     u8 frames_late;                     /* from the frame that reads a button to the first that shows its answer: 0 when
                                            the main program draws into the picture itself */
+    u8 (*late_now)(void);               /* in place of frames_late where that is not always the same: asked after each
+                                           update, FRAMES_LATE_MOST at most. NULL: it is */
 } FrameWork;
 
 /* The frame work from the next frame on; NULL for none. Hands back the one before, for a program that lends the

@@ -78,8 +78,11 @@ static void run_frame(void)
 /* How far ahead of the game its picture is, at the least so many frames. */
 static void run_ahead_by(u32 least)
 {
-    u32 late = frame_work != NULL ? frame_work->frames_late : 0;
+    u32 late = 0;
 
+    if (frame_work != NULL) {
+        late = frame_work->late_now != NULL ? frame_work->late_now() : frame_work->frames_late;
+    }
     nshvc_ahead_set(!STATE_RUNS_AHEAD ? 0 : late > least ? late : least);
 }
 

@@ -200,6 +200,38 @@ static void begin_mode(void)
     }
 }
 
+/*
+ * How late the answer under way is shown (system/system.h). Most are seen in the frame that reads the button: the hand
+ * on its next place, a choice, another page. Those that take frames begin later: a fade is named in one frame, begun in
+ * the next and seen in the one after, and what slides moves from the next frame on.
+ *
+ * The picture runs ahead by that much, but never past the last frame in which no new button counts
+ * (menu_wait_frames): what a button that is held does after it is not decided yet.
+ */
+static u8 answer_late(void)
+{
+    enum { FADE_LATE = 2, SLIDE_LATE = 1 };
+    unsigned late = SLIDE_LATE, sure = menu_wait_frames > 0 ? menu_wait_frames - 1u : 0;
+
+    switch (menu_step) {
+    case STEP_FADE_OUT:
+    case STEP_FADE_IN:
+    case STEP_SAVED_FADE_OUT:
+    case STEP_SAVED_FADE_IN:
+    case STEP_GROUPS_FADE_OUT:
+    case STEP_GROUPS_FADE_IN:
+        return FADE_LATE;               /* the wait begins with the next frame */
+    case STEP_FADE_WAIT:
+    case STEP_SAVED_FADE_WAIT:
+    case STEP_GROUPS_FADE_WAIT:
+        late = FADE_LATE;
+        break;
+    default:
+        break;
+    }
+    return (u8)(late < sure ? late : sure);
+}
+
 /* Whose work of each frame rests while a menu is open. */
 static const FrameWork *callers_work;
 STATE_LINK(callers_work);
@@ -213,7 +245,7 @@ Flow MenuOpen(void)
 {
     enum { COMES_IN, OPENS, RUNS, RUNS_OTHER };
     enum { ANSWER_OTHER_MENU = 0x80 };  /* another menu is asked for; of loading: a game was loaded */
-    static const FrameWork work = { .run = MenuVblankInterrupt, .frames_late = 0 };
+    static const FrameWork work = { .run = MenuVblankInterrupt, .late_now = answer_late };
     struct { u8 operand; } *k;
     FlowStep *step = FLOW_ENTER(k);
 
