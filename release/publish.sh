@@ -68,15 +68,7 @@ NOTES=$(mktemp)
 cat > "$NOTES" <<EOF
 A native build of **Final Fantasy VI** (Super Famicom, 1994; Final Fantasy III in America): the whole game as C, compiled for your device, with nothing emulated.
 
-**There is no Builder any more: the download is the finished game.** The first time you start it, it asks for your own copies of the game, checks them by MD5 and makes its data from them in under a minute. After that you can archive or remove them. They are asked for once: new versions do not ask again. The game's data is copyrighted, so it is not included.
-
-### New in 1.2
-- **The finished game for every system**, in place of the Builder. Saves, settings and data are in the game's own folder.
-- **The Mac's app is signed and notarized.**
-- **The movies are drawn anew on the graphics card** as they play. Cinematics in the pause screen chooses Restored, Original or Off.
-- **Skies, haze and the windows' shading are smooth**, without bands.
-- **The pause screen** has a clearer layout, and Add Files for what you did not have at first.
-- The title's clouds are whole beside a wide picture.
+**The download is the finished game.** The first time you start it, it asks for your own copies of the game, checks them by MD5 and makes its data from them in under a minute. After that you can archive or remove them. They are asked for once: new versions do not ask again. The game's data is copyrighted, so it is not included.
 
 ### Download
 - **macOS** (12 or later, Apple silicon and Intel): \`$NAME-macOS.zip\`. Unzip it, move Final Fantasy VI to Applications or a folder of your own, and open it. It is signed and notarized.
@@ -101,14 +93,17 @@ A ROM with a copier's header (\`.smc\`) is taken as well. Those that add somethi
 - **Deleting the game's folder, or the app on a phone, deletes them.**
 - **Updating on Windows and Linux:** unpack the new version over the folder you have, or start the new one once before you delete the old folder, so that it can copy your saves and data.
 
-### If you have a game made by the Builder
-- **Mac, Windows, Linux:** your saves are copied into the game's folder on the first start, and the old ones stay where they were. The first launch asks for your files once. A quick save made by the old version loads only if the party walked free when you made it, so save in the game itself first.
-- **Android:** a game from the Builder was signed with a key of your own, so this one cannot be installed over it. Uninstall the old one first. **That deletes its saves.** From this version on, updates install over it and keep them.
-- **iPhone and iPad:** signed with the same Apple ID and bundle identifier it installs over the old one and keeps the saves.
+### If you have an earlier version
+- **From the Builder, on Mac, Windows and Linux:** your saves are copied into the game's folder on the first start, and the old ones stay where they were. The first launch asks for your files once. A quick save made by the old version loads only if the party walked free when you made it, so save in the game itself first.
+- **From the Builder, on Android:** that game was signed with a key of your own, so this one cannot be installed over it. Uninstall the old one first. **That deletes its saves.** From this version on, updates install over it and keep them.
+- **From the Builder, on iPhone and iPad:** signed with the same Apple ID and bundle identifier it installs over the old one and keeps the saves.
 
 ### The game
 - **English and Japanese in one game:** the pause screen changes the language at any time.
 - **The picture takes your window's shape**, ultrawide too, with new scenery at the sides made of the game's own art ([screen by screen]($REPO/blob/$REV/docs/ff6/native/WIDE_VIEW.md)).
+- **A cathode ray filter:** Filter in the pause screen shows the picture as on a television of the time. It is off until you choose it.
+- **Skies, haze and the windows' shading are smooth**, without bands.
+- **The PlayStation version's two movies**, with that version's disc, drawn anew on the graphics card as they play. Cinematics in the pause screen chooses Restored, Original or Off.
 - **The original's bugs are fixed** ([every fix]($REPO/blob/$REV/docs/ff6/native/ORIGINAL_BUGS.md)).
 - **The bonus content of Final Fantasy VI Advance**, with that version's two ROMs: the Dragon's Den, the Soul Shrine, four espers, three spells and fifteen new weapons and other gear.
 - **Quick Save and Quick Load** on the pause screen, anywhere: in battles, menus and scenes too.

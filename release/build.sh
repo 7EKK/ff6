@@ -128,7 +128,8 @@ case $VERSION in
     *.*) ;;
     *) die "VERSION is MAJOR.MINOR (got $VERSION)";;
 esac
-VERSION_CODE=$((${VERSION%%.*} * 10000 + $(echo "${VERSION#*.}" | sed 's/^0*\([0-9]\)/\1/')))
+# (one more than MAJOR: the first 1.0, 1.1 and 1.2, since withdrawn, had 10000 to 10002, and Android installs nothing lower over them)
+VERSION_CODE=$(((${VERSION%%.*} + 1) * 10000 + $(echo "${VERSION#*.}" | sed 's/^0*\([0-9]\)/\1/')))
 NAME=$FILE-$VERSION
 WHY=''                                  # why they are not to be published
 why() { WHY="$WHY$1
