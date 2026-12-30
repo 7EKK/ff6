@@ -186,6 +186,13 @@ typedef struct LinePart {
 LinePart field_line_part(int line);
 /* The same at the sides of a wide picture, past the window or the text: the map goes on there. */
 LinePart field_line_part_beside(int line);
+/* A text without a window lies over the map, which is seen behind it as on any other line. The text has layer 3 there,
+   and what the map has in layer 3 is in layer 4: this gives a set of layers (SHOW_) of the map's as it is on such a line. */
+bool field_text_over_map(LinePart here, int line);
+static inline u8 field_layers_under_text(u8 layers)
+{
+    return (u8)((layers & ~(SHOW_3 | SHOW_4)) | (layers & SHOW_3 ? SHOW_4 : 0));
+}
 int field_text_line_at(int line);       /* which of the dialogue's four lines of text is there; -1: none */
 
 void FieldScreenTablesInit(void);       /* the whole screen is the map's again */

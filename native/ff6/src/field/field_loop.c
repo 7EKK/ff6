@@ -225,6 +225,7 @@ void FieldVblank(void)
     for (unsigned layer = 0; layer < MAP_LAYERS; layer++) {
         picture.layer[layer].map = &map_layer_maps[layer][map_layers[layer].page];
     }
+    picture.layer[LAYER_4].map = picture.layer[LAYER_3].map;
 
     FieldColourFadeFrame();
     FieldMosaicFlash();

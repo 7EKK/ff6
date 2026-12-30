@@ -90,7 +90,7 @@ last is 21:9:
 
 - **Fully native.** The whole game as ordinary C, written from the certified
   decompilation, with no emulation.
-- **439 original bugs fixed.** Evasion counts against blows, Vanish no longer
+- **441 original bugs fixed.** Evasion counts against blows, Vanish no longer
   opens the way for a deadly spell, a failed Sketch draws nothing out of nowhere
   ([every fix](docs/ff6/native/ORIGINAL_BUGS.md)).
 - **The art as it was drawn.** What was censored in America is the Japanese

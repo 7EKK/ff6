@@ -162,7 +162,9 @@ static void draw_layers(void)
                 to.offset_per_tile = columns_send(from, i);
                 to.offset_per_tile_own = 2;     /* the screen's first column too */
             }
-            if (i != LAYER_2 || !ground_at_sides()) {
+            if (i == LAYER_4 && picture.mode == 1) {
+                layer_beside_text_draw(&to);
+            } else if (i != LAYER_2 || !ground_at_sides()) {
                 layer_shades_draw(i, &to);
             }
         } else if (picture.mode7.tiles != NULL && i == LAYER_1) {   /* the plane, on the lines that show it */

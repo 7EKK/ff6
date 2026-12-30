@@ -6,7 +6,7 @@ certified decompilation in `src/ff6` and `asm/ff6` keeps them all, because it is
 
 Not listed: balance, drawbacks that were meant, and differences between the US and the Japanese version.
 
-Listed: 439. Resolved: 439. Open: 0. A first short run of both versions has been made;
+Listed: 441. Resolved: 441. Open: 0. A first short run of both versions has been made;
 most of these fixes have not been seen in play yet.
 
 ## Battle
@@ -305,6 +305,8 @@ most of these fixes have not been seen in play yet.
 | Somebody on a bridge is spoken to from where both floors meet | From a tile where the upper and the lower floor meet nobody on a bridge is to be spoken to, but the test looks at a mark that is wiped out at that one's first turn. After that he could be spoken to all the same. | The test holds always. | field/party_talk.c, levels_meet (@routine C0:46F4) | resolved |
 | The leader's slope sets the pose of others who walk aslant | Whoever walks aslant and is on a slope is to show his steps by the clock, but the ground looked at is always the leader's. Others changed their pose in the wrong way whenever he stood on a slope, and on a slope of their own when he did not. | The ground under the walker himself counts. | field/object_motion.c, choose_on_foot (@routine C0:5839) | resolved |
 | The far mountains and the far sky break off | The picture of the far distance goes round after its last column, but its ends do not fit together, and some of its columns are empty. On maps 96, 97, 101, 136, 178, 373 and 374 the screen came upon that place. | It goes on without a break: the mountains after as many columns as they began, the others to and fro. | field/map_sides.c, far_column | resolved |
+| A text over the map cuts the map's steam, mist and light off | A text without a window is drawn on layer 3, and the map's own layer 3 is gone on the text's lines, with a flat edge below them: the steam of Narshe in the opening. The map's mixing of colours, its tint, its light and its mosaic were off on those lines too. Two dozen other maps with such texts have something on layer 3. | The map goes on behind the text with all it has, and the text lies over it. | video/layer_beside_text.c, field/screen_layer_rows.c, field/screen_colour_rows.c, field/screen_scroll_rows.c, field/screen_shape_rows.c, field/screen_lights.c | resolved |
+| The steam of one chimney in Narshe ends on a straight edge | On maps 19 and 20 the steam of two chimneys meets, and a place of the layer holds one tile: the left one's was broken off where the right one's begins. | Both are whole, and lie over each other. | field/joined_steam.c | resolved |
 
 ## World map
 

@@ -50,4 +50,5 @@ void MapLoadGraphics(void)
 void MapLoadLayer3Graphics(void)
 {
     tiles_write(&field_layer3_tiles, 0, layer3_graphics[map_properties.layer3_graphics].tiles, LAYER3_TILES);
+    joined_steam_tiles();
 }

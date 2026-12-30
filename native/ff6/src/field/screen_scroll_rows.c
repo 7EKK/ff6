@@ -94,8 +94,8 @@ int field_text_line_at(int line)
     return down >= 0 && down < DIALOG_LINES * TEXT_LINE ? down / TEXT_LINE : -1;
 }
 
-/* Where a line shows the three layers. */
-typedef struct LineScrolls { s32 across[MAP_LAYERS], down[MAP_LAYERS]; } LineScrolls;
+/* Where a line shows the three layers, and as the fourth the map's layer 3 where a text has the third. */
+typedef struct LineScrolls { s32 across[LAYERS], down[LAYERS]; } LineScrolls;
 
 /* The scroll of one line that has the map's cells in every layer, but where a window or a text takes some of them. The
    map's place on the screen counts from the first column of the original's that is seen. */
@@ -103,16 +103,17 @@ static LineScrolls scroll_line(int line, LinePart here, int block_first)
 {
     LineScrolls to;
 
-    for (unsigned layer = 0; layer < MAP_LAYERS; layer++) {
+    for (unsigned layer = 0; layer < LAYERS; layer++) {
+        unsigned of_map = layer == LAYER_4 ? LAYER_3 : layer;
         s32 window_down;
 
         if (window_scroll_down(layer, here, &window_down)) {
             to.across[layer] = 0;
             to.down[layer] = scroll_for(line, line + 1 + window_down, WINDOW_PART);
         } else {
-            to.across[layer] = map_scroll_x(layer) - MIDDLE_LEFT - field_layer_slide(layer);
-            to.down[layer] = scroll_for(line, block_first + 1 + map_scroll_down(layer, line - MAP_FIRST_LINE)
-                                        - field_layer_slide_down(layer), MAP_PART);
+            to.across[layer] = map_scroll_x(of_map) - MIDDLE_LEFT - field_layer_slide(of_map);
+            to.down[layer] = scroll_for(line, block_first + 1 + map_scroll_down(of_map, line - MAP_FIRST_LINE)
+                                        - field_layer_slide_down(of_map), MAP_PART);
         }
     }
     return to;
@@ -140,7 +141,8 @@ void FieldScrollUpdate(void)
 
     for (int line = picture_first_line(); line <= picture_last_line(); line++) {
         LinePart here = field_line_part(line), beside = field_line_part_beside(line);
-        bool on_map = here.part == PART_MAP, map_beside = beside.part == PART_MAP;
+        bool on_map = here.part == PART_MAP || field_text_over_map(here, line);
+        bool map_beside = beside.part == PART_MAP;
         LineScrolls middle, sides;
 
         block = block_of(line, block, on_map, was_on_map);
@@ -149,7 +151,7 @@ void FieldScrollUpdate(void)
         was_beside = map_beside;
         middle = scroll_line(line, here, block);
         sides = scroll_line(line, beside, block_beside);
-        for (unsigned layer = 0; layer < MAP_LAYERS; layer++) {
+        for (unsigned layer = 0; layer < LAYERS; layer++) {
             nshvc_line_field across = (nshvc_line_field)(NSHVC_LINE_SCROLL_X + layer);
             nshvc_line_field down = (nshvc_line_field)(NSHVC_LINE_SCROLL_Y + layer);
 

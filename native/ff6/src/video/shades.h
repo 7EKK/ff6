@@ -24,6 +24,9 @@ u32 shade_colour(float red, float green, float blue);           /* 0xRRGGBB */
 /* The layer's gradients drawn smooth, by a list in the layer's place on the lines that show them. */
 void layer_shades_draw(unsigned number, nshvc_layer *to);
 
+/* The same for layer 4 of a picture in mode 1, which has no tiles of its own there (layer_beside_text.c). */
+void layer_beside_text_draw(nshvc_layer *to);
+
 u32 haze_sprites_most(void);            /* how many sprites the haze is made of at most: 0 when there is none */
 u32 haze_draw(nshvc_sprite *to);        /* gives how many it is; they come behind the game's own */
 

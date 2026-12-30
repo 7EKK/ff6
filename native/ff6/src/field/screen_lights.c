@@ -61,7 +61,8 @@ static int screen_y(const Object *object)
 /*
  * @routine C0:063C FieldLightWindows
  * WHAT IT DOES: Sets which layers the light cuts, as the map says, while one of the lights is on. Otherwise only the
- * picture's edges at each side are cut off.
+ * picture's edges at each side are cut off. A text over the map is in nobody's shadow; the map's layer 3 behind it is
+ * cut as on the other lines.
  */
 void FieldLightWindows(void)
 {
@@ -75,7 +76,15 @@ void FieldLightWindows(void)
     bool light = field_lamp.on || field_lamp.half_radius != 0 || beam_on || map_properties.searchlights;
     const LightWindows *windows = light ? &light_windows[map_properties.light_windows] : &plain;
 
+    s32 *text = picture_lines_tall(NSHVC_LINE_WIN_USE + LAYER_3);
+    s32 *beside = picture_lines_beside(NSHVC_LINE_WIN_USE + LAYER_3);
+
     memcpy(picture.window_use, windows->use, sizeof picture.window_use);
+    picture.window_use[LAYER_4] = picture.window_use[LAYER_3];
+    for (int line = picture_first_line(); line <= picture_last_line(); line++) {
+        beside[line] = picture.window_use[LAYER_3];
+        text[line] = field_line_part(line).part == PART_TEXT_ONLY ? 0 : beside[line];
+    }
 }
 
 /* ---- the lamp ---- */

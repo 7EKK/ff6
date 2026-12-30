@@ -48,9 +48,11 @@ void FieldSetScreen(void)
     picture.layer[LAYER_1].tiles = &field_map_tiles;
     picture.layer[LAYER_2].tiles = &field_map_tiles;
     picture.layer[LAYER_3].tiles = &field_layer3_tiles;
+    picture.layer[LAYER_4].tiles = &field_layer3_tiles;         /* the map's layer 3 on the lines of a text over it */
     for (unsigned layer = 0; layer < MAP_LAYERS; layer++) {
         picture.layer[layer].map = &map_layer_maps[layer][map_layers[layer].page];
     }
+    picture.layer[LAYER_4].map = picture.layer[LAYER_3].map;
     picture.sprite_tiles = &field_sprite_tiles;
     picture.sprite_small = 16;
     picture.sprite_large = 32;
@@ -58,7 +60,7 @@ void FieldSetScreen(void)
     picture.window[0] = (nshvc_window){ .left = MIDDLE_LEFT, .right = MIDDLE_RIGHT };   /* by line: field_cut */
     picture.window[1] = (nshvc_window){ .left = PICTURE_LEFT, .right = PICTURE_RIGHT };
     FieldLightWindows();
-    picture.window_main = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_SPRITES;
+    picture.window_main = SHOW_1 | SHOW_2 | SHOW_3 | SHOW_4 | SHOW_SPRITES;
     picture.math_with_sub = true;
     picture.math_off = REGION_INSIDE;
 }

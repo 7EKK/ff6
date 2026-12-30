@@ -271,6 +271,9 @@ enum { SIDE_COLUMNS = 8 };
 void side_patches_load(void);           /* with the map's layouts */
 bool side_is_laid(unsigned layer, bool right);
 u8 side_tile(unsigned layer, bool right, unsigned column, u8 row);
+/* joined_steam.c: the steam of two chimneys in Narshe, which the original cut off where they meet */
+void joined_steam_place(void);          /* with the map's layouts */
+void joined_steam_tiles(void);          /* whenever layer 3's tiles are written */
 /* map_rooms.c: other rooms of the map, which the original never showed from the party's, are left dark */
 void map_rooms_begin(void);             /* when a map opens, before it is drawn */
 void map_rooms_layout_changed(void);

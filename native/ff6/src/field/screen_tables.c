@@ -57,6 +57,12 @@ LinePart field_line_part_beside(int line)
     return (LinePart){ PART_MAP, (s16)map_line };
 }
 
+/* Under a picture that ends early there is no map behind the text. */
+bool field_text_over_map(LinePart here, int line)
+{
+    return here.part == PART_TEXT_ONLY && !(text_below && line - MAP_FIRST_LINE >= SHORT_MAP_LINES);
+}
+
 /* What a line of the picture shows. The dialogue lies over a map's name, and both over the rest. */
 LinePart field_line_part(int line)
 {

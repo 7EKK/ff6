@@ -83,4 +83,5 @@ void MapLayer3AnimationSend(void)
     layer3_clock = (u16)(layer3_clock + animation->speed);
     tiles_write(&field_layer3_tiles, 0, &layer3_animation_tiles[set][animation->phases[layer3_clock >> 9 & 7]],
                 animation->tiles);
+    joined_steam_tiles();
 }

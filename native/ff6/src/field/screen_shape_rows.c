@@ -25,6 +25,7 @@ static LightEdge light_on(LinePart here, int line)
         edge = (LightEdge){ .left = 1, .right = 0 };
         break;
     case PART_MAP:
+    case PART_TEXT_ONLY:
     case PART_TEXT_BELOW:
         edge = light_edges[light_line_at(line)];
         if (edge.left != ALL_LIGHT.left || edge.right != ALL_LIGHT.right) {
@@ -32,7 +33,6 @@ static LightEdge light_on(LinePart here, int line)
         }
         break;
     case PART_WINDOW:
-    case PART_TEXT_ONLY:
     case PART_TITLE:
         break;
     }
@@ -42,7 +42,8 @@ static LightEdge light_on(LinePart here, int line)
 /*
  * @routine C0:3B9B FieldShapeShowCopy
  * WHAT IT DOES: Shows the outline of the light as it was drawn last, and cuts off what is not to be seen at the sides.
- * Lines of the dialogue window and of a map's name are light from edge to edge.
+ * Lines of the dialogue window and of a map's name are light from edge to edge. A text without a window is not cut at all
+ * (FieldLightWindows), and the map behind it is as dark as elsewhere.
  */
 void FieldShapeShowCopy(void)
 {
@@ -60,7 +61,7 @@ void FieldShapeShowCopy(void)
         LightEdge edge = light_on(here, line);
         LightEdge beside = light_on(field_line_part_beside(line), line);
         /* a window stands in the middle, wherever the map does */
-        bool window = here.part != PART_MAP && here.part != PART_BLACK;
+        bool window = here.part != PART_MAP && here.part != PART_BLACK && !field_text_over_map(here, line);
 
         left[line] = edge.left;
         right[line] = edge.right;

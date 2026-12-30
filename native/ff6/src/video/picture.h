@@ -181,6 +181,9 @@ typedef struct Picture {
        own first one, and its columns are the layer's: those left of the screen are the last ones. NULL: none. */
     const Cell *side_picture;
 
+    /* Mode 1 has three layers. Layer 4 is there all the same, for a scene whose layer 3 also has a text on some lines: it
+       lies where layer 3 does, goes on with the scene's cells on those lines, and has nothing where layer 3 has a dot.
+       So the text stands before it, and each has its own bit in the mathematics. It takes time where it is shown. */
     u8 mode;                            /* 0 to 7 */
     bool layer_3_front;                 /* mode 1: layer 3's cells of priority 1 lie over everything */
     Layer layer[LAYERS];

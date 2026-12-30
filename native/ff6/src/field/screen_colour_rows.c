@@ -78,14 +78,17 @@ static LineMath shade_line(LinePart here, int line, ColourParts *colour)
     enum { TITLE_STEP = 3 };            /* a map's name is shaded as a window of five bands, cut off after four */
     LineMath how;
 
+    if (field_text_over_map(here, line)) {      /* all of it is the map's, and nothing is done with the text */
+        how = shade_picture(line, colour);
+        how.math.layers = field_layers_under_text(how.math.layers);
+        return how;
+    }
     switch (here.part) {
     case PART_WINDOW:
         return shade_window(message_window.drawn_step, here.line, colour);
     case PART_TITLE:
         return shade_window(TITLE_STEP, here.line, colour);
     case PART_TEXT_ONLY:
-        how = shade_picture(line, colour);
-        return field_text_below() ? how : (LineMath){ 0 };
     case PART_TEXT_BELOW:
     case PART_BLACK:
     case PART_MAP:
