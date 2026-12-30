@@ -180,6 +180,21 @@ def taught_shots(uses):
     return out
 
 
+# Pages of light letters on black, (movie, first, last). The taught shots have none, and a net that was asked for detail and
+# never saw one drew false lines round every letter.
+PAGES = (('opening', 485, 550), ('opening', 1598, 1673), ('opening', 1715, 1793), ('ending', 3091, 3142))
+
+
+def page_shots():
+    """The pages, from pages/ (pages.py), as taught_shots() gives its shots."""
+    out = []
+    for path in sorted((WORK / 'pages').glob('*.c')):
+        film, first = path.stem.split('-')
+        bright = np.memmap(path.with_suffix('.y'), np.uint8, 'r').reshape(-1, H * TIMES, W * TIMES)
+        out.append((film, int(first), bright, np.memmap(path, np.uint8, 'r').reshape(-1, 2, H * 2, W * 2)))
+    return out
+
+
 class Lessons:
     """Made lessons (lessons.c): in, ways to the frame before, and the clean brightness and colour that are asked for."""
 
@@ -288,12 +303,19 @@ class Clips:
     """Lessons of the disc's own frames, moving or not, and what is asked for is the shot with the detail that was put
     into it (taught/)."""
 
+    PAGES_PART = .15                # of these lessons
+
     def __init__(self, uses=('train',)):
         self.lib = motion_library()
         self.shots = [shot for shot in taught_shots(uses) if len(shot[2]) >= 7]
+        pages = page_shots() if 'train' in uses else []
         self.films = {shot[0]: Film(shot[0]) for shot in self.shots}
         lengths = np.array([len(shot[2]) for shot in self.shots], float)
         self.often = lengths / lengths.sum()
+        if pages:
+            self.shots += pages
+            self.films |= {name: Film(name) for name in FILMS}
+            self.often = np.r_[(1 - self.PAGES_PART) * self.often, np.full(len(pages), self.PAGES_PART / len(pages))]
 
     def one(self, seed):
         rng = np.random.default_rng(seed)

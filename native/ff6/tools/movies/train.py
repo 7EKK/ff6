@@ -30,6 +30,9 @@ ALIKE = 2.                      # how much the critic's layers in between count 
 # none. So this much of the errors is asked of the blurred picture, and of the fine part only how much of it there is.
 # REACH: that is not all that the shot has. A small net cannot know it all, and asked for all of it, it makes things up.
 BLURRED, AMOUNT, REACH = .75, 2., .85
+# But a net can pay for an edge too soft with false lines beside it, for the amount is the same. So where the shot is flat,
+# in all of the five by five dots round one, the drawing is held to it dot by dot, and so is its colour.
+FLAT, FLAT_RANGE = 6., 5 / 255
 
 
 def down(a):
@@ -94,19 +97,24 @@ def blurred(a, size):
 
 def errors_of_detail(drawn, drawn_colour, bright, colour, sure):
     """The six errors, most of them of the blurred picture, and how far the amount of fine detail is from the shot's. What
-    stands in the shot has to stand in the drawing, the finest line as well."""
+    stands in the shot has to stand in the drawing, the finest line as well, and what is flat has to be flat."""
     true = [bright[:, t] for t in range(FRAMES)]
     ours_low, true_low = [blurred(a, 5) for a in drawn], [blurred(a, 5) for a in true]
     out = (1 - BLURRED) * errors_of(drawn, drawn_colour, bright, colour, sure)
     out += BLURRED * errors_of(ours_low, drawn_colour, mx.stack(true_low, 1), colour, sure)
-    amount = steady = 0
+    amount = steady = false = 0
+    most = nn.MaxPool2d(5, 1, 2)
     for t in range(FRAMES):
         ours, asked = (mx.sqrt(blurred((a[t] - b[t])**2, 9) + 1e-6) for a, b in ((drawn, ours_low), (true, true_low)))
         amount += mx.mean(mx.abs(ours - REACH * asked)) / FRAMES
+        flat = most(true[t]) + most(-true[t]) < FLAT_RANGE
+        false += mx.mean(mx.abs(drawn[t] - true[t]) * flat) / FRAMES
+        even = most(colour[:, t]) + most(-colour[:, t]) < FLAT_RANGE
+        false += mx.mean(mx.abs(drawn_colour[t] - colour[:, t]) * even) / FRAMES
         if t:
             stands = blurred(mx.abs(true[t] - true[t - 1]), 9) < .008
             steady += mx.mean(mx.abs(drawn[t] - drawn[t - 1]) * stands) / (FRAMES - 1)
-    return out, amount, steady
+    return out, amount, steady, false
 
 
 def fooled(critic, drawn, drawn_colour, given, bright, colour, moments):
@@ -157,6 +165,10 @@ def main(width, out, steps, start='', rate='2.5e-4', real='0', detail='0'):
                                      optim.cosine_decay(rate, steps - warm, rate / 40)], [warm])
     optimizer = optim.Adam(learning_rate=schedule)
     critic, critics = Critic(), optim.Adam(learning_rate=2e-4, betas=[.5, .95])
+    before = (WORK / start).with_name('going.safetensors')
+    if start and detail and before.exists():        # the critic that START learnt with goes on as well
+        critic.update(tree_unflatten([(k.removeprefix('critic.'), v) for k, v in mx.load(str(before)).items()
+                                      if k.startswith('critic.')]))
     critics.init(critic.trainable_parameters())
     state = [net.state, optimizer.state, critic.state, critics.state, mx.random.state]
 
@@ -166,10 +178,10 @@ def main(width, out, steps, start='', rate='2.5e-4', real='0', detail='0'):
 
     def with_critic(model, part, moments, given, ways, bright, colour, sure):
         drawn, drawn_colour = draw(model, given, ways)
-        errors, amount, steady = errors_of_detail(drawn, drawn_colour, bright, colour, sure)
+        errors, amount, steady, false = errors_of_detail(drawn, drawn_colour, bright, colour, sure)
         said = fooled(critic, drawn, drawn_colour, given, bright, colour, moments)
-        total = (errors * WEIGHTS).sum() + AMOUNT * amount + 2 * steady + part * (said[0] + ALIKE * said[1])
-        return total, (drawn, drawn_colour, mx.concatenate([said, mx.stack([amount, steady]) * 255]))
+        total = (errors * WEIGHTS).sum() + AMOUNT * amount + 2 * steady + FLAT * false + part * (said[0] + ALIKE * said[1])
+        return total, (drawn, drawn_colour, mx.concatenate([said, mx.stack([amount, steady, false]) * 255]))
 
     slopes = nn.value_and_grad(net, loss)
     detail_slopes = nn.value_and_grad(net, with_critic)
@@ -214,7 +226,7 @@ def main(width, out, steps, start='', rate='2.5e-4', real='0', detail='0'):
             else:
                 target.update(values)
         mx.eval(state, mean.parameters())
-    told, tells = np.zeros(5), 0
+    told, tells = np.zeros(6), 0
     for i in range(first, steps + 1):
         if (out / 'pause').exists():
             print('stands', flush=True)
@@ -228,9 +240,9 @@ def main(width, out, steps, start='', rate='2.5e-4', real='0', detail='0'):
             critic_says = ''
             if tells:
                 said = told / tells
-                critic_says = (f' amount {said[2]:.3f} steady {said[3]:.3f} critic {said[0]:.3f} alike {said[1]:.3f} '
-                               f'right {said[4]:.0%},')
-                told, tells = np.zeros(5), 0
+                critic_says = (f' amount {said[2]:.3f} steady {said[3]:.3f} false {said[4]:.3f} critic {said[0]:.3f} alike {said[1]:.3f} '
+                               f'right {said[5]:.0%},')
+                told, tells = np.zeros(6), 0
             print(f'{i / steps:.0%} step {i}: light {e[0]:.3f} colour {e[1]:.3f} slope {e[2]:.3f} {e[3]:.3f} '
                   f'change {e[4]:.3f} {e[5]:.3f},{critic_says} {time.time() - began:.0f} s', flush=True)
         if i % 100 == 0 and i > first:

@@ -480,6 +480,9 @@ download takes them from the disc as well (`setup/convert/movies.c`), when the p
 - **Its last lessons** were for detail (`train.py`). It was held closely to the light and the larger shapes of the taught shots,
   while of the finest detail it had to have most of the amount, not each line, and what stands had to stand; a second net that tells
   drawn from taught pictures (`critic.py`) looked on. `gained.py` measures the outcome.
+  Asked only for an amount, it drew false lines beside sharp edges, plainest round white letters on black. So what is flat in a
+  shot is now held to dot by dot, light and colour, and the pages of letters are among the lessons, as the net drew them before it was
+  taught detail (`pages.py`).
 - **Tried and left out.** A net of 160 numbers a dot took half as long again and drew no more true detail than this one, taught in
   the same way, longer, or from this one on. A net small enough for the processor (16 numbers a dot) was in the game before, for
   devices that this one is too much for; they have the disc's picture now.

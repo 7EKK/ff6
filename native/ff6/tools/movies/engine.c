@@ -6,6 +6,7 @@
 
 #include "movie/movie.h"
 #include "nshvc/nshvc.h"
+#include "data/own_files.c"               /* which reads the movies by the files below */
 
 #ifndef ASSETS
 #define ASSETS ""
