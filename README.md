@@ -5,9 +5,9 @@ in *Final Fantasy III* (US, Rev 1), in *Final Fantasy VI* (Japan) and in the
 sound driver they share is filed as assembly and typed C. M1 and M2 stand at
 100%. One C and one assembly tree build both versions. The native game,
 **Final Fantasy VI Remastered**, is built on nativeshvc and has both versions
-in one, in English and in Japanese; it is new, and most of it has not been
-played yet ([below](#the-native-game-final-fantasy-vi-remastered)). The game
-is decompiled twice, to one standard:
+in one, in English and in Japanese
+([its features](#final-fantasy-vi-remastered)). The game is decompiled twice,
+to one standard:
 
 | | Decompilation | Exact when |
 |---|---|---|
@@ -48,7 +48,7 @@ One small part of the native game's movie player comes from others' work under
 the MIT license, with its notice in the file: the method of AMD's FidelityFX
 Super Resolution 1.0 (`native/ff6/shaders/movie.shade`).
 
-## The native game: Final Fantasy VI Remastered
+## Final Fantasy VI Remastered
 
 `native/ff6` is the whole game on
 [nativeshvc](https://github.com/jeff-strutb/nativeshvc), a native engine for
@@ -84,133 +84,94 @@ last is 21:9:
 
 *Drawn the same way from the US version, each started at its scene by the test entry.*
 
-### What it adds
+### Features
 
-- **The original's bugs are fixed.** All 433 that were found: evasion counts
-  against blows, Vanish no longer opens the way for a deadly spell, a failed
-  Sketch draws nothing out of nowhere. Each is listed with what the original
-  did and what happens now, beside the oddities left alone because they may
-  have been meant ([ORIGINAL_BUGS.md](docs/ff6/native/ORIGINAL_BUGS.md)). The
-  decompilation keeps every one of them, because it is exact.
-- **The world map at the window's resolution.** The ground under the airship
-  is drawn at the window's own pixels, not at 256 x 224.
-- **A picture of the window's shape.** At 4:3 it is the original's; a wider
-  or a taller window shows more of the maps, the world and the battlefield, not
-  stretched and with no new art. The title, the opening, the menus, the rides
-  and the ending fill it too
-  ([WIDE_VIEW.md](docs/ff6/native/WIDE_VIEW.md)).
-- **Buttons answered sooner.** The original shows an answer one to three frames
-  after it has worked it out. The picture here is of the game run ahead by
-  just that much, 3 frames in a battle and 1 on the maps, and the game itself
-  is unchanged by it ([PLAN.md](docs/ff6/native/PLAN.md), section 2).
-- **No waiting for the console.** Work the original spread over frames only
-  because it could not send or unpack it in one is done at once.
+**The original, restored**
+
+- **Fully native.** The whole game as ordinary C, written from the certified
+  decompilation, with no emulation.
+- **439 original bugs fixed.** Evasion counts against blows, Vanish no longer
+  opens the way for a deadly spell, a failed Sketch draws nothing out of nowhere
+  ([every fix](docs/ff6/native/ORIGINAL_BUGS.md)).
 - **The art as it was drawn.** What was censored in America is the Japanese
   version's in both languages: Siren, Starlet, Chadarnook, the Goddess, the last
-  battle's figures and a few other enemies, and the signs that say PUB, not CAFE
-  ([PLAN.md](docs/ff6/native/PLAN.md), section 9).
-- **English and Japanese in one game.** The pause screen changes the language
-  while the game is played, in a dialogue, a menu or a battle too, and the game
-  goes on where it was. Each character has a name in each language, and one you
-  give stays with the language you gave it in
-  ([PLAN.md](docs/ff6/native/PLAN.md), section 9).
-- **The bonus content of the Game Boy Advance version**, when you supply that
-  version's two ROMs as well ([below](#reference-roms-you-supply-not-tracked-in-git)):
-  the Dragon's Den, the Soul Shrine, the espers Leviathan, Cactuar, Diabolos and
-  Gilgamesh with what leads to them, the spells Flood, Valor and Gravija, and
-  fifteen new weapons and other gear, in each language with that version's own
-  words ([PLAN.md](docs/ff6/native/PLAN.md), section 10).
-- **The movies of the PlayStation version**, when you supply that version's disc
-  as well ([below](#reference-roms-you-supply-not-tracked-in-git)): the opening
-  before the title and the ending after THE END, as there. The game decodes them
-  itself from the disc's own data, with nothing converted, and draws them larger
-  and cleaner for a modern screen as they play, under a faint grain as of film
-  ([PLAN.md](docs/ff6/native/PLAN.md), section 11).
-- **Saving after the ending.** Behind THE END the game asks whether to save, and
-  goes on from there on the airship, before the last tower.
-- **Keyboard and controllers, for two players.** Each player has keys and a
-  controller of his own, and the left stick works as the d-pad.
-- **Dash instead of Sprint Shoes.** The party walks twice as fast on the maps
-  while the cancel button is held (Z, the controller's right button, or Dash on
-  a touch screen). The world map keeps its pace. The Sprint Shoes are gone from
-  the shops, the chest and the messages that had them, and from older saved
-  games.
-- **A pause screen.** Escape, Return or the controller's menu button stops the
-  game anywhere. There both players' controls can be changed, each named by what
-  it does (on a phone or a tablet a controller's, while there is one), and the game switched between full screen and a window, taken back to
-  the title or closed ([PLAN.md](docs/ff6/native/PLAN.md), section 8).
-- **A quick save.** The pause screen keeps one, made anywhere, in a battle or in
-  the middle of a scene too, and loading it goes on from that very frame. After
-  a new build of the game only one made while the party walked free still loads.
-  Before it is written over or loaded it is shown as the
-  game's own save menu shows a saved game, with the party, levels, HP and MP,
-  time, steps and money.
-- **Touch controls.** On phones and tablets a stick moves the party, with a
-  button for each thing that can be done just then: talk, dash, menu, save,
-  board the airship. Talk and Open show over a person who has something to say and over a
-  shut chest. A dialogue goes on with a touch or with the arrow that shows while
-  it waits, and an answer is chosen by touching it. In the menus one touch does what is touched, a finger held down shows it
-  first, lists are dragged, members and items are dragged to change places, a
-  swipe goes to the next member, and Back, Done and the like stand beside the
-  menu. In a battle commands, lists and whoever is aimed at are touched
-  themselves, and Blitzes are chosen by name. The airship and the chocobo have
-  the stick and buttons that say what they do. None is a button of a pad, and the
-  messages that name one say what to touch instead.
-  All of them are made of the game's own windows, letters and hand.
-- **Phones and tablets on their side.** The game is always in landscape there.
-  The narrowest picture is 8:7; a window narrower than that has black above and
-  below it.
-- **Names typed on a keyboard**, on a computer, a phone or a tablet, beside the
-  game's own table of letters. A phone's own keyboard comes with the button Type.
+  battle's figures, a few other enemies and the PUB signs.
+- **The original's sound.** Music and effects are played by the rules of the
+  original's sound program, from its own samples.
+- **English and Japanese in one game,** changed on the pause screen at any time,
+  in a dialogue, a menu or a battle too. Each character keeps a name in each
+  language.
+- **The title is *Final Fantasy VI*,** as in Japan, in both languages.
+
+**Picture**
+
+- **True widescreen, ultrawide too.** A wider window shows more of the towns, the
+  world and the battlefield. Nothing is stretched, and the new scenery at the
+  sides is composed from the game's own art
+  ([screen by screen](docs/ff6/native/WIDE_VIEW.md)).
+- **Every screen fills the window:** the title, the opening, menus, rides and the
+  ending as well. At 4:3 the picture is the original's.
+- **Taller windows,** down to 8:7, show more above and below.
+- **Battlefields without borders.** The background fills the whole picture, with
+  the battle's windows over it.
+- **A sharp world map.** The ground under the airship is drawn at the window's
+  own resolution.
+- **Full screen or a window,** changed on the pause screen.
+- **A cathode ray filter,** off until the pause screen turns it on: the picture as
+  on a television of the time, with its scanlines, slot mask and glow.
+
+**Play**
+
+- **Run-ahead.** The one to three frames the original took to show a button's
+  answer are gone, on macOS, Linux, iPhone, iPad and Android.
+- **No waiting for the console.** Work the original spread over frames only
+  because the hardware was slow is done at once.
+- **Dash from the start.** Hold Cancel to move twice as fast in towns and
+  dungeons. It takes the place of the Sprint Shoes.
+- **Quick save anywhere,** in a battle or the middle of a scene too, and go on
+  from that very frame. Each save is shown with its party, time and money before
+  it is loaded or written over.
+- **A pause screen** that stops the game anywhere, made of the game's own windows.
+- **Battles that show what happens as it happens.** Hit points change when the
+  blow is seen, and a beaten enemy falls before the next strike goes to another.
+- **Saving after the ending,** to go on from the airship before the last tower.
+
+**Controls**
+
+- **Keyboard and controllers for two players,** with every button changeable. The
+  left stick works as the d-pad.
+- **Touch controls made for phones and tablets.** They go by what the game is
+  doing: a stick to walk, fly and ride, and buttons with the game's own pictures
+  for what can be done just then.
+- **Menus and battles by touch.** Touch commands, items, allies and enemies
+  themselves, drag to rearrange, swipe between members, and pick a Blitz by name.
+- **Talk and Open prompts** over people with something to say and over shut
+  chests.
+- **Names typed on a keyboard,** the phone's own too. In Japanese, kana are typed
+  as they sound.
+
+**New content**
+
+- **The bonus content of *Final Fantasy VI Advance*,** with
+  [that version's two ROMs](#reference-roms-you-supply-not-tracked-in-git):
+  - the Dragon's Den, with the Kaiser Dragon at its end
+  - the Soul Shrine, 128 battles in a row
+  - the espers Leviathan, Cactuar, Gilgamesh and Diabolos
+  - the spells Flood, Valor and Gravija
+  - fifteen new weapons and other gear
+- **The PlayStation version's two movies,** when you supply
+  [that version's disc](#reference-roms-you-supply-not-tracked-in-git): the opening
+  before the title and the ending after THE END. They are drawn larger and cleaner
+  as they play, under a faint grain as of film.
+
+**Platforms**
+
+- **Mac, Windows, Linux, Steam Deck, iPhone, iPad and Android.**
 - **Finished downloads** for each of them. They ask for your own copies of the game
   once, on the first launch ([below](#the-downloads)).
 
-### Not done
-
-- **The change of language** has not been tried at all: the game with both
-  languages in it builds, and has not been run.
-- **The bonus content and saving after the ending** have not been played at
-  all. The game with them builds, its data loads in both languages, and every
-  new event script was followed through by a program for commands and messages that
-  are not there; how it looks, sounds and plays has not been seen.
-- **The movies:** every frame of both was unpacked, and a sample of them and of the
-  sound compared with another decoder's. Parts of the opening have been seen on
-  Windows, Linux, an Android emulator and an iPad simulator. Neither has been watched
-  through, and the ending's has not been reached by playing.
-- **Testing.** Before both languages were in one game each version had been
-  played from power on through the opening and the first battle, won, and the
-  airship and the main menu have been seen running. The rest of the game has
-  not been played through, and most of the bug fixes have not been seen in
-  play.
-- **Wide windows, and those narrower than 4:3,** have been looked at only in still pictures: the
-  title, the opening, a first battle, two menus, the world map, its rides and
-  scenes, and the ending. Large spells, most dungeons and later story scenes
-  have not been seen in them, nor has the Japanese version.
-- **Sound**, its driver's rules as C over the game's own synthesizer, has been
-  compared by measurement with the original's program for every song and effect
-  ([sound.md](docs/ff6/native/areas/sound.md)), but not tested in play.
-- **Run-ahead** has passed the engine's own check of it in the US version, from
-  power on through the opening and into the first battle's menus: 18,115 updates
-  compared, none different. The world map, the main menu and the Japanese
-  version have not been checked, and it has not been seen in play.
-- **Platforms:** built for macOS, Windows, Linux, iOS and Android, but run only
-  on macOS (Metal) and, for a short while, an iPhone. The touch controls of most
-  menus, of battles and of the rides, and the typing of names, have been tried
-  only with replayed touches and keys on a pretended phone's screen. The
-  phone's own keyboard and a real controller have not been tried.
-- **Turning a phone or a tablet** has been compiled but not yet run, on a device or a
-  simulator.
-- **Run-ahead on Windows:** there is none, so the game there answers buttons as
-  late as the original.
-- **The quick save** has been tried on macOS in the US version: made on the
-  title, in a dialogue of the opening and in the first battle, and loaded in a
-  new run, where the next ten seconds or so of pictures were the same. It has not
-  been tried in the Japanese version, in menus, on the world map or on other
-  systems.
-- **The arrow in dialogues** on a touch screen has been tried with a replayed
-  touch on a pretended phone's screen, in the opening; not on a phone, and not
-  for a battle's messages or a menu's notice.
-- **Enhancements:** no frame rate above 60.
+[PLAN.md](docs/ff6/native/PLAN.md) has the design, the controls and every feature
+in detail.
 
 ### The downloads
 

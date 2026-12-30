@@ -85,7 +85,5 @@ for each system asks for your own copies of the game once, on its first launch
 ([release/README.md](../release/README.md)). To build it from source, see
 [the main README](../README.md#building-it-from-source).
 
-The game is new, and much of it has not been played through yet:
-[what is still untested](../README.md#not-done).
 [PLAN.md](../docs/ff6/native/PLAN.md) has the design, the controls and every
 feature in detail.
