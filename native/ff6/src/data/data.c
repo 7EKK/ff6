@@ -48,6 +48,10 @@ static void read_file(void)
     if (first.format != FORMAT) {
         give_up("made for another version of the game", "");
     }
+    if (first.bytes < sizeof first || first.bytes > 256u * 1024u * 1024u ||
+        first.sections == 0 || first.sections > (first.bytes - sizeof first) / sizeof(SectionHeader)) {
+        give_up("invalid data header", "");
+    }
     file = malloc(first.bytes);
     if (file == NULL) {
         give_up("no memory", "");
@@ -60,6 +64,15 @@ static void read_file(void)
     own_file_close(from);
     header = (const FileHeader *)file;
     sections = (const SectionHeader *)(file + sizeof *header);
+    for (u32 i = 0; i < header->sections; ++i) {
+        const SectionHeader *s = &sections[i];
+        if (memchr(s->name, 0, NAME_BYTES) == NULL || s->language > FOR_JAPANESE ||
+            s->element == 0 || (uint64_t)s->element * s->count != s->bytes ||
+            s->at % 16 != 0 || s->at < sizeof *header + header->sections * sizeof *s ||
+            s->at > file_bytes || s->bytes > file_bytes - s->at) {
+            give_up("invalid section header", "");
+        }
+    }
 }
 
 static const SectionHeader *find(const char *name)
@@ -109,7 +122,16 @@ BlockSet data_blocks(const char *name, u32 count)
 
     snprintf(starts_name, sizeof starts_name, "%s.starts", name);
     set.starts = data_section(starts_name, sizeof(u32), count == 0 ? 0 : count + 1, &starts);
-    set.bytes = data_section(name, 1, 0, NULL);
+    u32 bytes;
+    set.bytes = data_section(name, 1, 0, &bytes);
+    if (starts == 0 || set.starts[0] != 0 || set.starts[starts - 1] != bytes) {
+        give_up("invalid block offsets", name);
+    }
+    for (u32 i = 1; i < starts; ++i) {
+        if (set.starts[i] < set.starts[i - 1]) {
+            give_up("unordered block offsets", name);
+        }
+    }
     set.count = starts - 1;
     return set;
 }
