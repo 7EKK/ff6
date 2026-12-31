@@ -366,6 +366,55 @@ static bool movies_are_right(const char *folder)
     return ok && strcmp(hex, MOVIES_MD5) == 0;
 }
 
+/* Custom imports use the native format, not the original asset fingerprint. */
+static uint32_t custom_word(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static bool custom_game(const char *folder, bool *bonus)
+{
+    char path[SU_PATH];
+    size_t n = 0;
+    uint8_t *p;
+    bool ok = false, has_bonus = false;
+    uint32_t count, i;
+
+    su_join(path, sizeof path, folder, GAME_DAT);
+    if (su_file_size(path) < 24 || su_file_size(path) > 256u * 1024u * 1024u) {
+        return false;
+    }
+    p = su_read_file(path, &n);
+    if (p == NULL) {
+        return false;
+    }
+    if (n < 24 || memcmp(p, "FF6DATA", 8) != 0 || custom_word(p + 8) != 2 || custom_word(p + 20) != n) {
+        goto done;
+    }
+    count = custom_word(p + 16);
+    if (count == 0 || count > (n - 24) / 60) {
+        goto done;
+    }
+    for (i = 0; i < count; ++i) {
+        const uint8_t *s = p + 24 + 60 * i;
+        uint32_t lang = custom_word(s + 40), element = custom_word(s + 44);
+        uint32_t items = custom_word(s + 48), at = custom_word(s + 52), bytes = custom_word(s + 56);
+        if (memchr(s, 0, 40) == NULL || lang > 2 || element == 0 ||
+            (uint64_t)element * items != bytes || at % 16 != 0 ||
+            at < 24 + 60 * count || at > n || bytes > n - at) {
+            goto done;
+        }
+        if (strcmp((const char *)s, "bonus_places") == 0 && lang != 2 && element == 4 && items == 2) {
+            *bonus = custom_word(p + at) != 0;
+            has_bonus = true;
+        }
+    }
+    ok = has_bonus;
+done:
+    free(p);
+    return ok;
+}
+
 static Found examine(const char *folder)
 {
     char path[SU_PATH], said[256] = "", text[256], *stamp;
@@ -407,6 +456,10 @@ static Found examine(const char *folder)
     f.bonus = md5_is(folder, GAME_DAT, GAME_BONUS_MD5);
     f.game = f.bonus || md5_is(folder, GAME_DAT, GAME_MD5);
     f.ready = stamped && f.game && strcmp(said, stamp_text(f.bonus, f.has[SETUP_DISC], text)) == 0;
+    /* Accept locally imported assets without a matching official MD5 or stamp. */
+    if (!f.ready && custom_game(folder, &f.bonus)) {
+        f.game = f.ready = true;
+    }
     return f;
 }
 
