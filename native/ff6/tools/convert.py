@@ -12,6 +12,7 @@ With the two cartridges of the Game Boy Advance version there as well, the
 bonus content is taken from them (convert/bonus.py). With the disc of the
 PlayStation version its two movies are put beside game.dat (convert/movies.py).
 """
+import argparse
 import importlib
 import os
 import sys
@@ -66,8 +67,9 @@ def convert(version):
 
 
 def main(argv):
-    if argv:
-        sys.exit(__doc__)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--retranslation', help='optional Retranslated v1.4 ROM or ZIP; makes a localization sidecar')
+    args = parser.parse_args(argv)
     out = os.path.join(os.path.dirname(HERE), 'assets', 'game.dat')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     (us, english), (jp, japanese) = convert('us'), convert('jp')
@@ -75,6 +77,9 @@ def main(argv):
     sections = write(out, english, japanese)
     print('%s: %d sections, %d bytes%s' % (out, sections, os.path.getsize(out),
                                            ', with the bonus content' if has_bonus else ''))
+    if args.retranslation:
+        from retranslate import make_sidecar
+        make_sidecar(out, args.retranslation)
     if movies.take(os.path.dirname(out)):
         print('with the two movies')
 

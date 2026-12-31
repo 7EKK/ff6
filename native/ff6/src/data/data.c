@@ -62,6 +62,138 @@ static void read_file(void)
     sections = (const SectionHeader *)(file + sizeof *header);
 }
 
+/* Optional English localization. The original setup still validates and builds game.dat.
+ * The sidecar is tied to those exact bytes, and cannot replace Japanese or non-text tables. */
+static const char *const text_blocks[] = {
+    "dialog_messages", "map_titles", "item_texts", "rare_item_texts", "spell_texts", "lore_texts",
+    "swordtech_texts", "blitz_texts", "esper_texts", "esper_bonus_texts", "battle_messages", "enemy_texts", "scene_texts"
+};
+static const char *const text_names[] = {
+    "character_names", "item_names", "spell_names", "esper_names", "attack_names", "magitek_names", "lore_names",
+    "summon_act_names", "dance_names", "swordtech_act_names", "enemy_attack_names", "monster_names", "command_names",
+    "state_names", "item_kind_names", "rare_item_names", "esper_bonus_names"
+};
+
+/* 1 for a variable-length body, 2 for its index or a fixed-width name, 0 otherwise. */
+static int text_kind(const char *name)
+{
+    char starts[NAME_BYTES + 8];
+    for (unsigned i = 0; i < COUNT(text_blocks); ++i) {
+        if (strcmp(name, text_blocks[i]) == 0) return 1;
+        snprintf(starts, sizeof starts, "%s.starts", text_blocks[i]);
+        if (strcmp(name, starts) == 0) return 2;
+    }
+    for (unsigned i = 0; i < COUNT(text_names); ++i) {
+        if (strcmp(name, text_names[i]) == 0) return 2;
+    }
+    return 0;
+}
+
+static const SectionHeader *effective_section(const FileHeader *h, const char *name, u32 lang)
+{
+    const SectionHeader *table = (const SectionHeader *)((const u8 *)h + sizeof *h);
+    const SectionHeader *found = NULL;
+    for (u32 i = 0; i < h->sections; ++i) {
+        if ((table[i].language == FOR_BOTH || table[i].language == lang) && strcmp(table[i].name, name) == 0) {
+            if (found != NULL) return NULL;
+            found = &table[i];
+        }
+    }
+    return found;
+}
+
+static bool valid_pack(const FileHeader *h)
+{
+    if (memcmp(h->magic, "FF6DATA", 8) != 0 || h->format != FORMAT || h->none != 0 ||
+        h->bytes < sizeof *h || h->sections == 0 || h->sections > (h->bytes - sizeof *h) / sizeof(SectionHeader)) return false;
+    const SectionHeader *table = (const SectionHeader *)((const u8 *)h + sizeof *h);
+    size_t end = sizeof *h + h->sections * sizeof *table;
+    for (u32 i = 0; i < h->sections; ++i) {
+        const SectionHeader *s = &table[i];
+        if (memchr(s->name, 0, NAME_BYTES) == NULL || s->language > FOR_JAPANESE || !s->element ||
+            (u64)s->element * s->count != s->bytes || s->at % 16 || s->at < end ||
+            s->at > h->bytes || s->bytes > h->bytes - s->at) return false;
+    }
+    return true;
+}
+
+static bool same_section(const FileHeader *a, const SectionHeader *x, const FileHeader *b, const SectionHeader *y)
+{
+    return x->element == y->element && x->count == y->count && x->bytes == y->bytes &&
+        memcmp((const u8 *)a + x->at, (const u8 *)b + y->at, x->bytes) == 0;
+}
+
+static bool compatible_text(const FileHeader *base, const FileHeader *mod)
+{
+    if (!valid_pack(base) || !valid_pack(mod)) return false;
+    const SectionHeader *original = (const SectionHeader *)((const u8 *)base + sizeof *base);
+    const SectionHeader *candidate = (const SectionHeader *)((const u8 *)mod + sizeof *mod);
+    for (u32 i = 0; i < base->sections; ++i) {
+        for (u32 lang = FOR_ENGLISH; lang <= FOR_JAPANESE; ++lang) {
+            if (original[i].language != FOR_BOTH && original[i].language != lang) continue;
+            const SectionHeader *s = effective_section(mod, original[i].name, lang);
+            if (s == NULL) return false;
+            int kind = lang == FOR_ENGLISH ? text_kind(s->name) : 0;
+            if (!kind) {
+                if (!same_section(base, &original[i], mod, s)) return false;
+            } else if (s->element != original[i].element || (kind == 2 && s->count != original[i].count)) return false;
+        }
+    }
+    for (u32 i = 0; i < mod->sections; ++i) {
+        for (u32 lang = FOR_ENGLISH; lang <= FOR_JAPANESE; ++lang) {
+            if (candidate[i].language != FOR_BOTH && candidate[i].language != lang) continue;
+            if (effective_section(base, candidate[i].name, lang) == NULL ||
+                effective_section(mod, candidate[i].name, lang) != &candidate[i]) return false;
+        }
+    }
+    for (unsigned i = 0; i < COUNT(text_blocks); ++i) {
+        char name[NAME_BYTES + 8];
+        snprintf(name, sizeof name, "%s.starts", text_blocks[i]);
+        const SectionHeader *s = effective_section(mod, name, FOR_ENGLISH);
+        const SectionHeader *b = effective_section(mod, text_blocks[i], FOR_ENGLISH);
+        if (s == NULL || b == NULL || s->element != 4 || s->count == 0 || b->element != 1) return false;
+        const u32 *offsets = (const u32 *)((const u8 *)mod + s->at);
+        if (offsets[0] != 0 || offsets[s->count - 1] != b->bytes) return false;
+        for (u32 j = 1; j < s->count; ++j) {
+            if (offsets[j] < offsets[j - 1]) return false;
+            if (offsets[j] > offsets[j - 1] && ((const u8 *)mod)[b->at + offsets[j] - 1] != 0) return false;
+        }
+    }
+    return true;
+}
+
+static void read_retranslation(void)
+{
+    typedef struct TranslationHeader { char magic[8]; u32 fingerprint, base_bytes; } TranslationHeader;
+    OwnFile *from = own_file_open("retranslation.dat");
+    if (from == NULL) return;
+    TranslationHeader tag;
+    FileHeader first;
+    u8 *mod = NULL;
+    u8 extra;
+    if (own_file_read(from, &tag, sizeof tag) != sizeof tag || memcmp(tag.magic, "FF6TEXT", 8) != 0 ||
+        tag.base_bytes != file_bytes || tag.fingerprint != print_of(file, file_bytes) ||
+        own_file_read(from, &first, sizeof first) != sizeof first || first.bytes < sizeof first ||
+        first.bytes > 256u * 1024u * 1024u) goto reject;
+    mod = malloc(first.bytes);
+    if (mod == NULL) goto reject;
+    memcpy(mod, &first, sizeof first);
+    if (own_file_read(from, mod + sizeof first, first.bytes - sizeof first) != first.bytes - sizeof first ||
+        own_file_read(from, &extra, 1) != 0 || !compatible_text(header, (const FileHeader *)mod)) goto reject;
+    own_file_close(from);
+    free(file);
+    file = mod;
+    file_bytes = first.bytes;
+    header = (const FileHeader *)file;
+    sections = (const SectionHeader *)(file + sizeof *header);
+    looked_at = 0;
+    return;
+reject:
+    own_file_close(from);
+    free(mod);
+    fprintf(stderr, "retranslation.dat: incompatible with this game.dat; using original localization.\n");
+}
+
 static const SectionHeader *find(const char *name)
 {
     for (u32 i = 0; i < header->sections; i++) {
@@ -158,6 +290,7 @@ void data_language(bool in_japanese)
 void data_load(bool in_japanese)
 {
     read_file();
+    read_retranslation();
     data_language(in_japanese);
     data_bind_sound();
     data_bind_bonus();
